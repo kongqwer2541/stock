@@ -1,0 +1,2951 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B0F14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Dime! Buddy" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2300E676'/%3E%3Ctext x='50' y='67' font-family='Arial,sans-serif' font-weight='bold' font-size='52' text-anchor='middle' fill='%230B0F14'%3ED!%3C/text%3E%3C/svg%3E" />
+  <title>Dime! Portfolio Buddy</title>
+
+  <!-- โหลดไลบรารี Free & Open-Source 100% ผ่าน CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/decimal.js@10.4.3/decimal.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Prompt', 'sans-serif'] },
+          colors: {
+            dimeBg: '#0B0F14',
+            dimeCard: '#151C24',
+            dimeBorder: '#24303F',
+            dimeGreen: '#00E676',
+            dimeProfit: '#34D399',
+            dimeLoss: '#FB7185',
+            dimeWarn: '#FBBF24'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0B0F14;
+      color: #F1F5F9;
+      font-family: 'Prompt', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ocr-warn-input {
+      border-color: #FBBF24 !important;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35) !important;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B0F14; }
+    ::-webkit-scrollbar-thumb { background: #24303F; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen pb-24 bg-dimeBg text-slate-100">
+
+  <!-- หน้าจอโหลดข้อมูลพร้อม Safety Timeout -->
+  <div id="loadingOverlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0B0F14]/90 backdrop-blur-sm">
+    <div class="w-12 h-12 rounded-full border-4 border-dimeBorder border-t-dimeGreen animate-spin mb-3"></div>
+    <p id="loadingText" class="text-sm text-dimeGreen font-medium">กำลังเชื่อมต่อฐานข้อมูลพอร์ต...</p>
+  </div>
+
+  <!-- หน้าจอล็อกรหัส PIN & เชื่อมต่อ API สำหรับ GitHub Pages -->
+  <div id="gasAuthModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-[#0B0F14]/95 backdrop-blur-md px-4">
+    <div class="w-full max-w-md bg-dimeCard border border-dimeBorder rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-dimeGreen flex items-center justify-center text-dimeBg font-bold text-xl shadow">D!</div>
+        <div>
+          <h2 class="text-base font-bold text-white">ปลดล็อกพอร์ต Dime! ส่วนตัว</h2>
+          <p class="text-[11px] text-slate-400">เชื่อมต่อฐานข้อมูล Google Sheets อย่างปลอดภัยด้วยรหัส PIN</p>
+        </div>
+      </div>
+
+      <form onsubmit="submitGasAuthModal(event)" class="space-y-3">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">ลิงก์ Google Apps Script Web App URL (ลงท้ายด้วย /exec)</label>
+          <input type="url" id="authGasUrlInput" required placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2.5 text-xs text-white focus:border-dimeGreen outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">รหัส PIN ส่วนตัว (ตั้งเองอย่างน้อย 4 หลักในครั้งแรก)</label>
+          <input type="password" id="authGasPinInput" required minlength="4" placeholder="••••••"
+            class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2.5 text-sm tracking-widest text-dimeGreen font-bold focus:border-dimeGreen outline-none" />
+          <p class="text-[10px] text-slate-500 mt-1">ครั้งแรกที่เชื่อมต่อ รหัสนี้จะถูกล็อกเป็นรหัสประจำพอร์ตของคุณโดยอัตโนมัติ</p>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input type="checkbox" id="authRememberDevice" checked class="accent-[#00E676] w-4 h-4" />
+          <span>จำการเข้าสู่ระบบไว้ในอุปกรณ์ส่วนตัวเครื่องนี้</span>
+        </label>
+
+        <div id="authModalError" class="hidden p-2.5 rounded-xl bg-[#FB7185]/10 border border-dimeLoss text-dimeLoss text-xs"></div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-dimeGreen text-dimeBg font-bold text-sm hover:opacity-95 transition shadow-lg">
+          🔐 เชื่อมต่อและเปิดพอร์ตของฉัน
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- กล่องแจ้งเตือน Toast -->
+  <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[92%] px-4 py-3 rounded-xl border border-dimeBorder bg-dimeCard shadow-2xl text-sm font-medium"></div>
+
+  <!-- แถบหัวเว็บด้านบน พร้อมช่องปรับเรท 1 USD = xx.xx THB ด่วนให้ตรงแอป Dime! ทันใจ -->
+  <header class="sticky top-0 z-40 bg-[#0B0F14]/95 backdrop-blur border-b border-dimeBorder px-4 py-3">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-dimeGreen flex items-center justify-center text-dimeBg font-bold text-lg shadow">D!</div>
+        <div>
+          <h1 class="text-base font-bold leading-tight text-white">Dime! Portfolio Buddy</h1>
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400 mt-0.5">
+            <span>1 USD =</span>
+            <input type="number" id="quickHeaderFxInput" step="0.01" min="1" value="34.50"
+              oninput="onQuickHeaderFxInput(this.value)"
+              onchange="saveQuickHeaderFxToSheet(this.value)"
+              title="พิมพ์เรทตามหน้าแอป Dime! (เช่น 33.82) เพื่อให้เลขบาทตรงกันทุกสตางค์"
+              class="w-16 text-center bg-dimeCard border border-dimeBorder focus:border-dimeGreen rounded px-1 py-0.5 text-[11px] font-semibold text-dimeGreen outline-none" />
+            <span>THB</span>
+            <span id="fxHeaderFcdPart" class="text-slate-400">| FCD Avg: -</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnToggleDimeMode" onclick="toggleCalcMode()" title="สลับสูตรคำนวณให้ตรงกับหน้าแอป Dime! เป๊ะ หรือคิดแยกต้นทุนเรทแลกเงินจริง"
+          class="px-2.5 py-1.5 rounded-lg bg-dimeCard border border-dimeGreen/60 text-[11px] font-semibold text-dimeGreen hover:border-dimeGreen transition">
+          🎯 <span id="lblCalcMode">โหมดตรงแอป Dime!</span>
+        </button>
+        <button id="btnToggleCurrency" onclick="toggleDisplayCurrency()" class="px-2.5 py-1.5 rounded-lg bg-dimeCard border border-dimeBorder text-xs font-semibold text-slate-200 hover:border-dimeGreen transition">
+          <span id="lblDisplayCurrency">THB (฿)</span>
+        </button>
+        <button id="btnSyncMarket" onclick="handleSyncMarketData()" class="px-3 py-1.5 rounded-lg bg-dimeGreen text-dimeBg text-xs font-bold hover:opacity-90 transition shadow">
+          🔄 อัปเดตราคาตลาดจริง
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- หน้าที่ 1: พอร์ตฉัน (Dashboard โฉมใหม่ อ่านง่ายสบายตาสไตล์แอป Dime!) -->
+    <section id="tab-dashboard" class="tab-view space-y-4">
+      <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <span class="text-xs text-slate-400">มูลค่าพอร์ตหุ้นรวมปัจจุบัน</span>
+          <span id="dashFcdPill" class="text-[11px] px-2.5 py-0.5 rounded-full bg-dimeBg border border-dimeBorder text-dimeGreen">FCD คงเหลือ: 0.00 USD</span>
+        </div>
+        <div class="flex flex-wrap items-baseline gap-2">
+          <div id="dashTotalValue" class="text-3xl font-bold tracking-tight text-white">฿0.00</div>
+          <span id="dashTotalValueSub" class="text-sm font-medium text-slate-400">(≈ $0.00)</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs">
+          <span class="text-slate-400">ต้นทุนรวมที่ลงไป: <strong id="dashTotalCost" class="text-slate-200">฿0.00 ($0.00)</strong></span>
+          <span>ผลตอบแทนรวม: <strong id="dashTotalPct" class="text-dimeProfit">+0.00% (+฿0.00)</strong></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-4 pt-4 border-t border-dimeBorder">
+          <div class="bg-dimeBg border border-dimeBorder rounded-xl p-3">
+            <p id="lblCardNetPL" class="text-[11px] text-slate-400">กำไรของสินทรัพย์ที่ถืออยู่ (ตรงแอป Dime!)</p>
+            <p id="dashNetPLThb" class="text-base font-bold mt-0.5 text-dimeProfit">+฿0.00</p>
+          </div>
+          <div class="bg-dimeBg border border-dimeBorder rounded-xl p-3">
+            <p class="text-[11px] text-slate-400">กำไรจากราคาหุ้นเพียวๆ (คิดเรททุนเดิม)</p>
+            <p id="dashStockPLThb" class="text-base font-bold mt-0.5 text-dimeProfit">+฿0.00</p>
+          </div>
+          <div class="bg-dimeBg border border-dimeBorder rounded-xl p-3">
+            <p class="text-[11px] text-slate-400">กำไร/ขาดทุนจากค่าเงินบาท (FX P/L จริง)</p>
+            <p id="dashFxPLThb" class="text-base font-bold mt-0.5 text-dimeProfit">+฿0.00</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-3.5">
+          <p class="text-[11px] text-slate-400">กำไรขายจริงสะสมปีปัจจุบัน (<span class="lblCurrentYear">2026</span>)</p>
+          <p id="dashYtdRealized" class="text-lg font-bold mt-1 text-dimeProfit">฿0.00</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">คำนวณวิธีต้นทุนถัวเฉลี่ย</p>
+        </div>
+        <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-3.5">
+          <p class="text-[11px] text-slate-400">ปันผลรับสุทธิสะสมปีปัจจุบัน (<span class="lblCurrentYear">2026</span>)</p>
+          <p id="dashYtdDividend" class="text-lg font-bold mt-1 text-dimeGreen">฿0.00</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">หักภาษี ณ ที่จ่ายเรียบร้อยแล้ว</p>
+        </div>
+      </div>
+
+      <!-- กราฟวงกลมสัดส่วนพอร์ต พร้อมแสดงตัวเลข % ลงในวงแหวนรายตัว -->
+      <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-dimeGreen"></i> สัดส่วนพอร์ตตามมูลค่าตลาดจริง (% รายตัวในวง)
+          </h2>
+          <span class="text-[11px] text-slate-400">เรียงตามมูลค่ามากไปน้อย</span>
+        </div>
+        <div class="h-64 flex items-center justify-center relative">
+          <canvas id="portfolioChart"></canvas>
+          <p id="emptyChartMsg" class="hidden text-xs text-slate-500 absolute">ยังไม่มีหุ้นในพอร์ต ไปที่เมนู "บันทึก/สลิป" เพื่อเริ่มต้น</p>
+        </div>
+      </div>
+
+      <!-- รายการหุ้นในพอร์ตแบบการ์ดสะอาดตาสไตล์แอป Dime! (แตะเพื่อกางดู/แก้ไขไส้ใน) -->
+      <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <i data-lucide="briefcase" class="w-4 h-4 text-dimeGreen"></i> สินทรัพย์ที่ถืออยู่
+            </h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">แตะที่แถวหุ้นเพื่อดูรายละเอียดเชิงลึก หรือแก้ไขราคาตลาด/เงินปันผล</p>
+          </div>
+          <button type="button" id="btnExpandAllHoldings" onclick="toggleExpandAllHoldings()"
+            class="px-2.5 py-1 rounded-lg bg-dimeBg border border-dimeBorder hover:border-dimeGreen text-[11px] text-slate-300 transition">
+            กางรายละเอียดทั้งหมด
+          </button>
+        </div>
+
+        <div id="holdingsCardsContainer" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- หน้าที่ 2: บันทึก/สลิป -->
+    <section id="tab-record" class="tab-view hidden space-y-4">
+      <div class="grid grid-cols-3 gap-2 bg-dimeCard p-1.5 rounded-xl border border-dimeBorder text-xs font-semibold">
+        <button id="subBtnTx" onclick="switchRecordSubTab('tx')" class="py-2 rounded-lg bg-dimeGreen text-dimeBg transition">สลิป / ซื้อขาย</button>
+        <button id="subBtnFcd" onclick="switchRecordSubTab('fcd')" class="py-2 rounded-lg text-slate-300 hover:text-white transition">ถังเงิน FCD</button>
+        <button id="subBtnSplit" onclick="switchRecordSubTab('split')" class="py-2 rounded-lg text-slate-300 hover:text-white transition">แตกพาร์ (Split)</button>
+      </div>
+
+      <div id="recordSub-tx" class="space-y-4">
+        <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <i data-lucide="scan-line" class="w-4 h-4 text-dimeGreen"></i> สแกนสลิปซื้อ-ขาย Dime! อัตโนมัติ (รองรับทั้งซื้อ &amp; ขายครบทุกหน้าจอ)
+            </h2>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-dimeBg border border-dimeBorder text-dimeGreen">ไม่ส่งรูปออกนอกเครื่อง</span>
+          </div>
+          <p class="text-xs text-slate-400 mb-3">ตรวจจับสีคำสั่งซื้อ/ขาย ปิดทับเฉพาะไอคอนมุมขวาบน เก็บชื่อหุ้น วันที่ และรวมค่าคอม+VAT+TAF ครบถ้วน</p>
+
+          <label class="flex flex-col items-center justify-center border-2 border-dashed border-dimeBorder hover:border-dimeGreen rounded-xl p-4 cursor-pointer bg-dimeBg/60 transition">
+            <i data-lucide="upload-cloud" class="w-7 h-7 text-dimeGreen mb-1"></i>
+            <span class="text-xs font-medium text-slate-200">แตะเพื่อเลือกรูปสลิปซื้อหรือขายจากแอป Dime!</span>
+            <input id="slipFileInput" type="file" accept="image/*" class="hidden" onclick="this.value=''" onchange="handleSlipUpload(event)" />
+          </label>
+
+          <div id="ocrStatusArea" class="hidden mt-3 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span id="ocrStatusText" class="text-dimeGreen">กำลังเตรียมภาพสลิป...</span>
+              <span id="ocrProgressPct" class="font-bold text-slate-300">0%</span>
+            </div>
+            <div class="w-full h-2 bg-dimeBg rounded-full overflow-hidden border border-dimeBorder">
+              <div id="ocrProgressBar" class="h-full bg-dimeGreen transition-all duration-200" style="width: 0%;"></div>
+            </div>
+            <canvas id="ocrPreprocessCanvas" class="w-full max-h-44 object-contain rounded-lg border border-dimeBorder bg-white"></canvas>
+          </div>
+
+          <div id="ocrWarningBanner" class="hidden mt-3 p-3 rounded-xl bg-[#FBBF24]/10 border border-dimeWarn text-dimeWarn text-xs">
+            ⚠️ ระบบเติมข้อมูลจากสลิปแล้ว กรุณาตรวจทานช่องที่มีกรอบสีเหลืองก่อนกดบันทึกครับ
+          </div>
+        </div>
+
+        <form id="txForm" onsubmit="submitTransactionForm(event)" class="bg-dimeCard border border-dimeBorder rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white">บันทึกรายการ ซื้อ / ขาย / ปันผล</h2>
+            <button type="button" onclick="resetTxForm()" class="text-xs text-slate-400 hover:text-white underline">ล้างฟอร์ม</button>
+          </div>
+
+          <input type="hidden" id="txHashInput" value="" />
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">ประเภทรายการ</label>
+              <select id="txType" onchange="onTxTypeChange()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none">
+                <option value="BUY">ซื้อหุ้น (BUY)</option>
+                <option value="SELL">ขายหุ้น (SELL)</option>
+                <option value="DIVIDEND">รับเงินปันผล (DIVIDEND)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">ตลาดหุ้น</label>
+              <select id="txMarket" onchange="onTxMarketChange()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none">
+                <option value="US">หุ้นสหรัฐฯ (US)</option>
+                <option value="TH">หุ้นไทย (TH)</option>
+              </select>
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label class="block text-[11px] text-slate-400 mb-1">วันที่ทำรายการ</label>
+              <input type="date" id="txDate" required class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">ชื่อย่อหุ้น (Symbol)</label>
+              <input type="text" id="txSymbol" placeholder="เช่น NVDA, AAPL, COST" required oninput="onTxSymbolInput()" class="w-full uppercase bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none" />
+              <p id="txHoldingHint" class="text-[10px] text-slate-400 mt-1">พิมพ์ชื่อหุ้นเพื่อเช็กยอดคงเหลือในพอร์ต</p>
+            </div>
+            <div id="wrapTxShares">
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] text-slate-400">จำนวนหุ้น (สูงสุด 8 ทศนิยม)</label>
+                <button type="button" id="btnFillMaxShares" onclick="fillMaxAvailableShares()" class="hidden px-2 py-0.5 rounded bg-dimeGreen/20 border border-dimeGreen text-dimeGreen text-[10px] font-semibold hover:bg-dimeGreen hover:text-dimeBg transition">
+                  ขายทั้งหมด (Max)
+                </button>
+              </div>
+              <input type="number" id="txShares" step="0.00000001" min="0" placeholder="0.31044960" oninput="updateLiveTxPreview()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none" />
+            </div>
+            <div>
+              <label id="lblTxPrice" class="block text-[11px] text-slate-400 mb-1">ราคาต่อหุ้นที่ได้จริง (USD)</label>
+              <input type="number" id="txPrice" step="0.000001" min="0" required placeholder="204.54" oninput="onTxPriceInput()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none" />
+            </div>
+          </div>
+
+          <div id="wrapCurrencyFx" class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">สกุลเงินที่ชำระ/รับ</label>
+              <select id="txPayCurrency" onchange="updateLiveTxPreview()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none">
+                <option value="USD">ดอลลาร์ (USD)</option>
+                <option value="THB">บาท (THB)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">เรทแลกเปลี่ยน (USD/THB)</label>
+              <input type="number" id="txFxRate" step="0.000001" min="0.0001" placeholder="34.50" oninput="updateLiveTxPreview()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none" />
+            </div>
+          </div>
+
+          <div id="wrapBuySellExtras" class="space-y-2.5 pt-1">
+            <div class="flex flex-wrap gap-4">
+              <label class="inline-flex items-center gap-2 text-xs cursor-pointer">
+                <input type="checkbox" id="chkDimeFreeFee" onchange="onFreeFeeToggle()" class="accent-[#00E676] w-4 h-4" />
+                <span class="text-slate-200">ใช้สิทธิ์ฟรีค่าคอมมิชชัน Dime!</span>
+              </label>
+
+              <label id="wrapUseFcdChk" class="inline-flex items-center gap-2 text-xs cursor-pointer">
+                <input type="checkbox" id="chkUseFcdWallet" onchange="onUseFcdToggle()" class="accent-[#00E676] w-4 h-4" />
+                <span class="text-dimeGreen font-medium">ตัดเงินจากถัง FCD Wallet (ใช้เรทเฉลี่ยถังอัตโนมัติ)</span>
+              </label>
+            </div>
+
+            <div>
+              <label id="lblTxFee" class="block text-[11px] text-slate-400 mb-1">ค่าธรรมเนียมรวม + VAT 7% + TAF (หน่วยตามตลาดหุ้น)</label>
+              <input type="number" id="txFee" step="0.000001" min="0" value="0" oninput="updateLiveTxPreview()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none" />
+            </div>
+          </div>
+
+          <div id="wrapDividendTax" class="hidden grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">คำนวณภาษีอัตโนมัติ (%)</label>
+              <input type="number" id="txDivTaxPct" step="0.01" min="0" max="99" value="15" oninput="recalcDivTaxAmount()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">ยอดภาษีหัก ณ ที่จ่าย</label>
+              <input type="number" id="txTaxWithheld" step="0.000001" min="0" value="0" oninput="updateLiveTxPreview()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">บันทึกช่วยจำ (Note)</label>
+            <input type="text" id="txNote" placeholder="เช่น ซื้อ DCA ประจำเดือน / สแกนจากสลิป Dime!" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none" />
+          </div>
+
+          <div id="txLiveSummary" class="p-3 rounded-xl bg-dimeBg border border-dimeBorder text-xs text-slate-300">
+            กรอกจำนวนหุ้นและราคาเพื่อดูยอดสรุปก่อนบันทึก
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-dimeGreen text-dimeBg font-bold text-sm hover:opacity-95 transition shadow-lg">
+            💾 บันทึกรายการลงฐานข้อมูล
+          </button>
+        </form>
+      </div>
+
+      <!-- ถังเก็บต้นทุนแลกเงิน USD (FCD Wallet) -->
+      <div id="recordSub-fcd" class="hidden space-y-4">
+        <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-4">
+          <h2 class="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+            <i data-lucide="wallet" class="w-4 h-4 text-dimeGreen"></i> สถานะถังแลกเงินดอลลาร์ (FCD Wallet)
+          </h2>
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="bg-dimeBg border border-dimeBorder rounded-xl p-3">
+              <p class="text-[11px] text-slate-400">USD คงเหลือ</p>
+              <p id="fcdCardUsd" class="text-base font-bold text-dimeGreen mt-0.5">$0.00</p>
+            </div>
+            <div class="bg-dimeBg border border-dimeBorder rounded-xl p-3">
+              <p class="text-[11px] text-slate-400">ต้นทุนบาทสะสม</p>
+              <p id="fcdCardThb" class="text-base font-bold text-white mt-0.5">฿0.00</p>
+            </div>
+            <div class="bg-dimeBg border border-dimeBorder rounded-xl p-3">
+              <p class="text-[11px] text-slate-400">เรทเฉลี่ยถัง FCD</p>
+              <p id="fcdCardAvg" class="text-base font-bold text-dimeProfit mt-0.5">0.0000</p>
+            </div>
+          </div>
+
+          <form onsubmit="submitFcdForm(event)" class="mt-4 space-y-3 pt-4 border-t border-dimeBorder">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">ประเภทรายการ FCD</label>
+                <select id="fcdAction" onchange="onFcdActionChange()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white">
+                  <option value="DEPOSIT_EXCHANGE">แลกเงินบาทเข้า USD</option>
+                  <option value="INTEREST">รับดอกเบี้ย FCD (ต้นทุน 0 บาท)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">วันที่</label>
+                <input type="date" id="fcdDate" required class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">จำนวนเงิน USD ที่ได้รับ</label>
+                <input type="number" id="fcdUsdAmount" step="0.000001" min="0.000001" required placeholder="100.00" oninput="syncFcdCalc('usd')" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white" />
+              </div>
+              <div id="wrapFcdFx">
+                <label class="block text-[11px] text-slate-400 mb-1">เรทแลกเปลี่ยน (บาท/USD)</label>
+                <input type="number" id="fcdFxRate" step="0.000001" min="0" placeholder="34.25" oninput="syncFcdCalc('fx')" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white" />
+              </div>
+              <div id="wrapFcdThb">
+                <label class="block text-[11px] text-slate-400 mb-1">ต้นทุนเงินบาทที่ใช้แลก (THB)</label>
+                <input type="number" id="fcdThbCost" step="0.0001" min="0" placeholder="3425.00" oninput="syncFcdCalc('thb')" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-dimeGreen text-dimeBg font-bold text-xs">
+              + บันทึกรายการเข้าถัง FCD Wallet
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-4">
+          <h3 class="text-xs font-semibold text-slate-300 mb-2">ประวัติความเคลื่อนไหวถัง FCD ล่าสุด</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 border-b border-dimeBorder">
+                <tr>
+                  <th class="py-1.5">วันที่</th>
+                  <th class="py-1.5">รายการ</th>
+                  <th class="py-1.5 text-right">USD</th>
+                  <th class="py-1.5 text-right">ต้นทุนบาท</th>
+                  <th class="py-1.5 text-right">เรท</th>
+                </tr>
+              </thead>
+              <tbody id="fcdTableBody" class="divide-y divide-dimeBorder"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- หุ้นแตกพาร์ / รวมพาร์ (Stock Split) -->
+      <div id="recordSub-split" class="hidden">
+        <form onsubmit="submitSplitForm(event)" class="bg-dimeCard border border-dimeBorder rounded-2xl p-4 space-y-3">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <i data-lucide="git-branch" class="w-4 h-4 text-dimeGreen"></i> บันทึกหุ้นแตกพาร์ / รวมพาร์ (Stock Split)
+          </h2>
+          <p class="text-xs text-slate-400">ระบบคูณจำนวนหุ้นใหม่และหารต้นทุนเฉลี่ยใหม่อัตโนมัติ โดยมูลค่าต้นทุนรวมไม่เพี้ยนแม้แต่สตางค์เดียว</p>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">เลือกหุ้นในพอร์ต</label>
+              <select id="splitSymbol" onchange="previewSplitCalc()" required class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">วันที่แตกพาร์</label>
+              <input type="date" id="splitDate" required class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">พาร์เดิม (เช่น 1)</label>
+              <input type="number" id="splitOldPar" step="0.0001" min="0.0001" value="1" required oninput="previewSplitCalc()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">พาร์ใหม่ (เช่น 10)</label>
+              <input type="number" id="splitNewPar" step="0.0001" min="0.0001" value="10" required oninput="previewSplitCalc()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+
+          <div id="splitPreviewBox" class="p-3 rounded-xl bg-dimeBg border border-dimeBorder text-xs text-slate-300">
+            เลือกหุ้นเพื่อดูตัวอย่างจำนวนหุ้นและต้นทุนเฉลี่ยหลังแตกพาร์
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-dimeGreen text-dimeBg font-bold text-xs">
+            ยืนยันการปรับพาร์หุ้น
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- หน้าที่ 3: จำลองเทรด -->
+    <section id="tab-simulator" class="tab-view hidden space-y-4">
+      <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs text-slate-300 font-medium">เลือกหุ้นจากพอร์ตเพื่อดึงจำนวนหุ้นเดิม &amp; ทุนเดิมมาจำลองซื้อเพิ่ม:</span>
+        <select id="simQuickSelect" onchange="loadHoldingIntoSimulator()" class="bg-dimeBg border border-dimeBorder rounded-xl px-3 py-1.5 text-xs text-dimeGreen font-semibold">
+          <option value="">-- พิมพ์ตัวเลขจำลองเองอิสระ --</option>
+        </select>
+      </div>
+
+      <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <i data-lucide="crosshair" class="w-4 h-4 text-dimeGreen"></i> 1. จำลองไม้ซื้อ-ขาย &amp; คำนวณต้นทุนหุ้นเฉลี่ยใหม่ + จุด TP / SL
+          </h2>
+          <span id="simSelectedHoldingBadge" class="text-[11px] text-slate-400">อ้างอิงหุ้นเดิมจากช่องหุ้นเดิมด้านล่าง</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">เงินลงทุนซื้อเพิ่มไม้นี้</label>
+            <div class="flex">
+              <input type="number" id="simLotBudget" value="3000" min="0" step="any" oninput="runAllSimulators()" class="w-full bg-dimeBg border border-dimeBorder rounded-l-xl px-2.5 py-2 text-xs text-white" />
+              <button type="button" id="btnSimLotCur" onclick="toggleSimLotCurrency()" class="px-2.5 bg-dimeBorder text-dimeGreen text-xs font-bold rounded-r-xl">THB</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">ราคาเข้าซื้อไม้นี้ (USD)</label>
+            <input type="number" id="simEntryPrice" value="150" min="0.0001" step="any" oninput="runAllSimulators()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-2.5 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-dimeProfit mb-1">% ทำกำไร (TP +)</label>
+            <input type="number" id="simTpPct" value="12" min="0.1" step="any" oninput="runAllSimulators()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-2.5 py-2 text-xs text-dimeProfit" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-dimeLoss mb-1">% ตัดขาดทุน (SL -)</label>
+            <input type="number" id="simSlPct" value="6" min="0.1" max="99.9" step="any" oninput="runAllSimulators()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-2.5 py-2 text-xs text-dimeLoss" />
+          </div>
+        </div>
+
+        <div id="simLotResult" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 text-xs"></div>
+      </div>
+
+      <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+          <i data-lucide="layers" class="w-4 h-4 text-dimeGreen"></i> 2. ตารางคำนวณต้นทุนเฉลี่ยล่วงหน้า 7 ระดับราคา (Forward Avg Cost)
+        </h2>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">หุ้นเดิมที่มีในพอร์ต</label>
+            <input type="number" id="simCurShares" value="0" min="0" step="any" oninput="runAllSimulators()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-2.5 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">ทุนเฉลี่ยเดิม (USD)</label>
+            <input type="number" id="simCurAvg" value="0" min="0" step="any" oninput="runAllSimulators()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-2.5 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">ราคาตลาดอ้างอิง (USD)</label>
+            <input type="number" id="simBasePrice" value="150" min="0.0001" step="any" oninput="runAllSimulators()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-2.5 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">งบซื้อถัวขั้นบันได (USD)</label>
+            <input type="number" id="simAddUsd" value="100" min="0" step="any" oninput="runAllSimulators()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-2.5 py-2 text-xs text-white" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-dimeBorder">
+              <tr>
+                <th class="py-2">ระดับราคา</th>
+                <th class="py-2 text-right">ราคาซื้อถัว</th>
+                <th class="py-2 text-right">ได้หุ้นเพิ่ม</th>
+                <th class="py-2 text-right">ทุนเฉลี่ยใหม่</th>
+              </tr>
+            </thead>
+            <tbody id="simLadderBody" class="divide-y divide-dimeBorder"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+          <i data-lucide="life-buoy" class="w-4 h-4 text-dimeGreen"></i> 3. ตัวช่วยคำนวณจุดหลุดดอย (Recovery Calculator)
+        </h2>
+        <p class="text-xs text-slate-400">อ้างอิงจำนวนหุ้นเดิม, ทุนเฉลี่ยเดิม และราคาตลาดจากตารางข้อ 2 เพื่อคำนวณเงินที่ต้องซื้อเพิ่มที่ราคาปัจจุบัน</p>
+
+        <div class="max-w-xs">
+          <label class="block text-[11px] text-slate-400 mb-1">เป้าหมายดึงขาดทุนให้เหลือเพียง (% ติดลบ เช่น 3 คือ -3%)</label>
+          <input type="number" id="simTargetLossPct" value="3" min="0.1" max="99" step="0.1" oninput="runAllSimulators()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-dimeGreen font-semibold" />
+        </div>
+
+        <div id="simRecoveryBox" class="p-3.5 rounded-xl bg-dimeBg border border-dimeBorder text-xs space-y-1"></div>
+      </div>
+    </section>
+
+    <!-- หน้าที่ 4: DCA/ปันผล -->
+    <section id="tab-planner" class="tab-view hidden space-y-4">
+      <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <i data-lucide="sliders" class="w-4 h-4 text-dimeGreen"></i> 1. แผนจัดสัดส่วนการซื้อ DCA (Rebalancing)
+          </h2>
+          <button type="button" onclick="saveDcaTargetsToSheet()" class="px-3 py-1.5 rounded-lg bg-dimeBg border border-dimeGreen text-dimeGreen text-xs font-semibold hover:bg-dimeGreen hover:text-dimeBg transition">
+            บันทึก % เป้าหมายลงชีต
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">งบลงทุน DCA รอบนี้ (บาท - THB)</label>
+            <input type="number" id="dcaBudgetThb" value="5000" min="0" step="100" oninput="recalculateDcaAllocationsInPlace()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-sm font-bold text-dimeGreen" />
+          </div>
+          <div id="dcaWeightStatus" class="text-xs text-slate-400 pb-1">ผลรวมสัดส่วนเป้าหมาย: 0%</div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-dimeBorder">
+              <tr>
+                <th class="py-2">หุ้น</th>
+                <th class="py-2 text-right">สัดส่วนจริง</th>
+                <th class="py-2 text-center">% เป้าหมาย (กดปรับลื่นมือ)</th>
+                <th class="py-2 text-right">แนะนำซื้อ (THB)</th>
+                <th class="py-2 text-right">คิดเป็น USD</th>
+              </tr>
+            </thead>
+            <tbody id="dcaTableBody" class="divide-y divide-dimeBorder"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-4 space-y-4">
+        <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+          <i data-lucide="coins" class="w-4 h-4 text-dimeGreen"></i> 2. เป้าหมายเงินปันผลสุทธิ "รวมทุกตัวในพอร์ต" (หักภาษี US 15% / TH 10% อัตโนมัติ)
+        </h2>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">เป้าหมายปันผลสุทธิ</label>
+            <input type="number" id="divGoalAmount" value="5" min="0.01" step="any" oninput="recalculateDcaAllocationsInPlace()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs font-bold text-dimeGreen" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">ความถี่เป้าหมาย</label>
+            <select id="divGoalFreq" onchange="recalculateDcaAllocationsInPlace()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-2.5 py-2 text-xs text-white">
+              <option value="MONTHLY">ต่อเดือน</option>
+              <option value="YEARLY">ต่อปี</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">สกุลเงินเป้าหมาย</label>
+            <select id="divGoalUnit" onchange="recalculateDcaAllocationsInPlace()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-2.5 py-2 text-xs text-white">
+              <option value="USD">USD ($)</option>
+              <option value="THB">THB (฿)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-dimeBg border border-dimeBorder rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300 font-medium">ความคืบหน้าเป้าหมายปันผลสุทธิรวมทั้งพอร์ต</span>
+            <span id="divGoalProgressText" class="font-bold text-dimeGreen">0.00%</span>
+          </div>
+          <div class="w-full h-3 bg-dimeCard rounded-full overflow-hidden border border-dimeBorder">
+            <div id="divGoalProgressBar" class="h-full bg-dimeGreen transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <div id="divGoalSummaryCards" class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 text-xs"></div>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-semibold text-slate-300 mb-2">ตารางแจกแจงการสะสมเพิ่มรายตัว (ถ่วงน้ำหนักตามแผน DCA)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="text-slate-400 border-b border-dimeBorder">
+                <tr>
+                  <th class="py-2">หุ้นปันผล</th>
+                  <th class="py-2 text-right">ปันผลสุทธิ/หุ้น/ปี</th>
+                  <th class="py-2 text-right">ต้องซื้อสะสมเพิ่ม (หุ้น)</th>
+                  <th class="py-2 text-right">เงินทุนที่ใช้เพิ่ม (USD / THB)</th>
+                </tr>
+              </thead>
+              <tbody id="divGoalBreakdownBody" class="divide-y divide-dimeBorder"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- หน้าที่ 5: ตาราง/ตั้งค่า -->
+    <section id="tab-settings" class="tab-view hidden space-y-4">
+      <!-- กล่องจัดการการเชื่อมต่อ API (แสดงเมื่อรันผ่าน GitHub Pages) -->
+      <div id="externalHostSecurityCard" class="hidden bg-dimeCard border border-dimeGreen/40 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            🔐 เชื่อมต่อผ่าน GitHub Pages (ล็อกด้วยรหัส PIN ปลอดภัย)
+          </h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">หากใช้งานบนเครื่องสาธารณะ สามารถกดล็อกพอร์ตเพื่อล้างรหัสออกจากเบราว์เซอร์ได้ทันที</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openGasAuthModal()" class="px-3 py-1.5 rounded-xl bg-dimeBg border border-dimeBorder hover:border-dimeGreen text-xs text-slate-200">
+            ⚙️ เปลี่ยนลิงก์ API
+          </button>
+          <button type="button" onclick="logoutGasSession()" class="px-3 py-1.5 rounded-xl bg-dimeBg border border-dimeLoss text-xs font-semibold text-dimeLoss hover:bg-[#FB7185]/10">
+            🔒 ล็อกพอร์ต
+          </button>
+        </div>
+      </div>
+
+      <form onsubmit="submitSettingsForm(event)" class="bg-dimeCard border border-dimeBorder rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+          <i data-lucide="settings" class="w-4 h-4 text-dimeGreen"></i> ตั้งค่าระบบอัตราแลกเปลี่ยนและภาษีปันผลเริ่มต้น
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">เรท USD/THB ปัจจุบัน</label>
+            <input type="number" id="setFxRate" step="0.0001" min="1" required class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">ภาษีหัก ณ ที่จ่าย หุ้นสหรัฐฯ (%)</label>
+            <input type="number" id="setUsTax" step="0.01" min="0" max="99" required class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">ภาษีหัก ณ ที่จ่าย หุ้นไทย (%)</label>
+            <input type="number" id="setThTax" step="0.01" min="0" max="99" required class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-dimeGreen text-dimeBg text-xs font-bold">
+          บันทึกการตั้งค่าระบบ
+        </button>
+      </form>
+
+      <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-4 h-4 text-dimeGreen"></i> สำรองและกู้คืนข้อมูล (.CSV / .JSON พร้อมป้องกัน Formula Injection)
+        </h2>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <button type="button" onclick="downloadCsv('Holdings')" class="py-2.5 px-3 rounded-xl bg-dimeBg border border-dimeBorder hover:border-dimeGreen text-slate-200 font-medium">
+            ⬇️ ส่งออก Holdings.csv
+          </button>
+          <button type="button" onclick="downloadCsv('Transactions')" class="py-2.5 px-3 rounded-xl bg-dimeBg border border-dimeBorder hover:border-dimeGreen text-slate-200 font-medium">
+            ⬇️ ส่งออก Transactions.csv
+          </button>
+          <button type="button" onclick="downloadFullBackupJson()" class="py-2.5 px-3 rounded-xl bg-dimeGreen text-dimeBg font-bold">
+            📦 สำรองพอร์ต .JSON
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-dimeBg border border-dimeWarn text-dimeWarn text-center font-medium cursor-pointer hover:bg-[#FBBF24]/10">
+            ♻️ กู้คืนไฟล์ .JSON
+            <input type="file" accept=".json,application/json" class="hidden" onchange="handleRestoreJsonFile(event)" />
+          </label>
+        </div>
+
+        <div class="pt-2 border-t border-dimeBorder flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-400">นำเข้าไฟล์ .CSV เข้าสู่ตาราง:</span>
+          <select id="csvImportTarget" class="bg-dimeBg border border-dimeBorder rounded-lg px-2.5 py-1.5 text-white">
+            <option value="Holdings">Holdings (พอร์ตปัจจุบัน)</option>
+            <option value="Transactions">Transactions (ประวัติธุรกรรม)</option>
+          </select>
+          <label class="px-3 py-1.5 rounded-lg bg-dimeBg border border-dimeGreen text-dimeGreen cursor-pointer font-semibold">
+            ⬆️ เลือกไฟล์ .CSV นำเข้า
+            <input type="file" accept=".csv,text/csv" class="hidden" onchange="handleImportCsvFile(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="bg-dimeCard border border-dimeBorder rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-white">ประวัติธุรกรรมทั้งหมด (Transactions)</h2>
+          <span id="txCountBadge" class="text-[11px] text-slate-400">0 รายการ</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="sm:col-span-2">
+            <input type="text" id="txSearchInput" oninput="renderTransactionsHistory()" placeholder="🔍 ค้นหาชื่อหุ้น หรือบันทึกช่วยจำ (เช่น COST, DCA)..." class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none" />
+          </div>
+          <div>
+            <select id="txFilterType" onchange="renderTransactionsHistory()" class="w-full bg-dimeBg border border-dimeBorder rounded-xl px-3 py-2 text-xs text-white focus:border-dimeGreen outline-none">
+              <option value="ALL">ทุกประเภทรายการ</option>
+              <option value="BUY">เฉพาะซื้อหุ้น (BUY)</option>
+              <option value="SELL">เฉพาะขายหุ้น (SELL)</option>
+              <option value="DIVIDEND">เฉพาะปันผล (DIVIDEND)</option>
+              <option value="SPLIT">เฉพาะแตกพาร์ (SPLIT)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="txFilterSummaryBar" class="p-2.5 rounded-xl bg-dimeBg border border-dimeBorder text-[11px] text-slate-300"></div>
+
+        <div class="overflow-x-auto max-h-96">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-400 border-b border-dimeBorder sticky top-0 bg-dimeCard">
+              <tr>
+                <th class="py-2">วันที่</th>
+                <th class="py-2">ประเภท</th>
+                <th class="py-2">หุ้น</th>
+                <th class="py-2 text-right">จำนวนหุ้น</th>
+                <th class="py-2 text-right">ราคา/ยอด</th>
+                <th class="py-2 text-right">Realized P/L</th>
+                <th class="py-2 pl-2 text-center">ลบ</th>
+              </tr>
+            </thead>
+            <tbody id="txHistoryBody" class="divide-y divide-dimeBorder"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- แถบเมนูด้านล่าง 5 หน้าหลัก -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#151C24]/95 backdrop-blur border-t border-dimeBorder">
+    <div class="max-w-4xl mx-auto grid grid-cols-5 text-[11px]">
+      <button onclick="switchMainTab('dashboard')" id="nav-dashboard" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-dimeGreen font-semibold">
+        <i data-lucide="pie-chart" class="w-5 h-5"></i>
+        <span>พอร์ตฉัน</span>
+      </button>
+      <button onclick="switchMainTab('record')" id="nav-record" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-slate-400">
+        <i data-lucide="scan-line" class="w-5 h-5"></i>
+        <span>บันทึก/สลิป</span>
+      </button>
+      <button onclick="switchMainTab('simulator')" id="nav-simulator" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-slate-400">
+        <i data-lucide="calculator" class="w-5 h-5"></i>
+        <span>จำลองเทรด</span>
+      </button>
+      <button onclick="switchMainTab('planner')" id="nav-planner" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-slate-400">
+        <i data-lucide="trending-up" class="w-5 h-5"></i>
+        <span>DCA/ปันผล</span>
+      </button>
+      <button onclick="switchMainTab('settings')" id="nav-settings" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-slate-400">
+        <i data-lucide="database" class="w-5 h-5"></i>
+        <span>ตาราง/ตั้งค่า</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // ตั้งค่าความละเอียดทศนิยม 28 หลักด้วย Decimal.js
+    Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_UP });
+
+    // ตรวจสอบว่ารันอยู่บน Google Apps Script โดยตรง หรือรันบน GitHub Pages
+    const IS_NATIVE_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
+
+    /**
+     * ตัวเชื่อม Universal Bridge สำหรับ GitHub Pages:
+     * แปลงคำสั่ง google.script.run ทั้งหมดให้คุยกับ Google Sheets ผ่าน HTTPS POST + รหัส PIN โดยไร้ปัญหา CORS
+     */
+    if (!IS_NATIVE_GAS) {
+      function createRemoteRunner(successCb, failureCb) {
+        return new Proxy({}, {
+          get(_, prop) {
+            if (prop === 'withSuccessHandler') {
+              return fn => createRemoteRunner(fn, failureCb);
+            }
+            if (prop === 'withFailureHandler') {
+              return fn => createRemoteRunner(successCb, fn);
+            }
+            return function(payload) {
+              invokeRemoteGasApi(String(prop), payload, successCb, failureCb);
+            };
+          }
+        });
+      }
+      window.google = { script: { run: createRemoteRunner(null, null) } };
+    }
+
+    function getStoredGasCredentials() {
+      try {
+        const url = localStorage.getItem('dime_gas_exec_url') || sessionStorage.getItem('dime_gas_exec_url') || '';
+        const pin = localStorage.getItem('dime_gas_secret_pin') || sessionStorage.getItem('dime_gas_secret_pin') || '';
+        return { url: url.trim(), pin: pin };
+      } catch (e) {
+        return { url: '', pin: '' };
+      }
+    }
+
+    async function invokeRemoteGasApi(action, payload, onSuccess, onFailure) {
+      const creds = getStoredGasCredentials();
+      if (!creds.url || !creds.pin) {
+        setLoading(false);
+        openGasAuthModal();
+        return;
+      }
+
+      try {
+        // ใช้ Content-Type: text/plain เพื่อหลีกเลี่ยง CORS Preflight ตามมาตรฐาน Google Apps Script Web App
+        const resp = await fetch(creds.url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ pin: creds.pin, action: action, payload: payload })
+        });
+
+        const json = await resp.json();
+        if (!json || !json.ok) {
+          if (json && json.authError) {
+            setLoading(false);
+            openGasAuthModal(json.error || 'รหัส PIN ไม่ถูกต้อง กรุณาลองอีกครั้ง');
+            return;
+          }
+          throw new Error((json && json.error) ? json.error : 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์');
+        }
+        if (typeof onSuccess === 'function') onSuccess(json.data);
+      } catch (err) {
+        if (typeof onFailure === 'function') {
+          onFailure(new Error('เชื่อมต่อ API ไม่สำเร็จ (กรุณาเช็กว่าตั้ง Deploy > Who has access เป็น Anyone แล้ว): ' + err.message));
+        }
+      }
+    }
+
+    function openGasAuthModal(errMsg = '') {
+      const creds = getStoredGasCredentials();
+      const modal = document.getElementById('gasAuthModal');
+      const errBox = document.getElementById('authModalError');
+      if (creds.url) document.getElementById('authGasUrlInput').value = creds.url;
+      if (errMsg) {
+        errBox.textContent = errMsg;
+        errBox.classList.remove('hidden');
+      } else {
+        errBox.classList.add('hidden');
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function submitGasAuthModal(event) {
+      event.preventDefault();
+      const url = document.getElementById('authGasUrlInput').value.trim();
+      const pin = document.getElementById('authGasPinInput').value;
+      const remember = document.getElementById('authRememberDevice').checked;
+      const errBox = document.getElementById('authModalError');
+
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(url)) {
+        errBox.textContent = '⚠️ รูปแบบลิงก์ไม่ถูกต้อง! ต้องขึ้นต้นด้วย https://script.google.com/macros/s/... และลงท้ายด้วย /exec เท่านั้นครับ';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!pin || pin.length < 4) {
+        errBox.textContent = '⚠️ กรุณาตั้งรหัส PIN อย่างน้อย 4 ตัวอักษรครับ';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        localStorage.removeItem('dime_gas_exec_url');
+        localStorage.removeItem('dime_gas_secret_pin');
+        sessionStorage.removeItem('dime_gas_exec_url');
+        sessionStorage.removeItem('dime_gas_secret_pin');
+
+        const store = remember ? localStorage : sessionStorage;
+        store.setItem('dime_gas_exec_url', url);
+        store.setItem('dime_gas_secret_pin', pin);
+      } catch (e) {}
+
+      errBox.classList.add('hidden');
+      document.getElementById('gasAuthModal').classList.add('hidden');
+      fetchInitialPortfolioData();
+    }
+
+    function logoutGasSession() {
+      try {
+        localStorage.removeItem('dime_gas_secret_pin');
+        sessionStorage.removeItem('dime_gas_secret_pin');
+      } catch (e) {}
+      document.getElementById('authGasPinInput').value = '';
+      showToast('ล็อกพอร์ตเรียบร้อยแล้ว');
+      openGasAuthModal();
+    }
+
+    let APP_STATE = {
+      holdings: [],
+      transactions: [],
+      fcdWallet: [],
+      settings: { currentFxRate: 34.50, defaultUsTaxRate: 15, defaultThTaxRate: 10 },
+      fcdSummary: { usdBalance: 0, thbCostBalance: 0, avgFxRate: 0 }
+    };
+    let DISPLAY_CURRENCY = 'THB';
+    let CALC_MODE = 'DIME';
+    let SIM_LOT_CURRENCY = 'THB';
+    let portfolioDoughnutChart = null;
+    let loadingSafetyTimer = null;
+    let EXPANDED_HOLDINGS = new Set();
+
+    const FORBIDDEN_TICKERS = new Set([
+      'DIME', 'USD', 'THB', 'BUY', 'SELL', 'NASDAQ', 'NYSE', 'AMEX', 'ARCA',
+      'SET', 'VAT', 'LIMIT', 'MARKET', 'FAST', 'SAVE', 'FCD', 'FIR', 'TAF',
+      'NO', 'IO', 'II', 'IL', 'LO', 'OO', 'ID', 'US', 'TH', 'AM', 'PM',
+      'ORDER', 'DETAIL', 'STATUS', 'MATCH', 'TOTAL', 'SEC', 'FINRA', 'FEE',
+      'SLIP', 'CORP', 'INC', 'LTD', 'PLC', 'GROUP', 'HOLDINGS', 'WHOLESALE', 'BANK', 'KKP'
+    ]);
+
+    window.addEventListener('error', function(ev) {
+      setLoading(false);
+      if (ev && ev.message) showToast('แจ้งเตือนระบบ: ' + ev.message, true);
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      if (!IS_NATIVE_GAS) {
+        const secCard = document.getElementById('externalHostSecurityCard');
+        if (secCard) secCard.classList.remove('hidden');
+      }
+      try {
+        const savedMode = localStorage.getItem('dime_calc_mode');
+        if (savedMode === 'DIME' || savedMode === 'ACTUAL_FX') {
+          CALC_MODE = savedMode;
+        }
+      } catch (e) {}
+      updateCalcModeButtonUi();
+
+      const todayIso = new Date().toISOString().slice(0, 10);
+      document.getElementById('txDate').value = todayIso;
+      document.getElementById('fcdDate').value = todayIso;
+      document.getElementById('splitDate').value = todayIso;
+      document.querySelectorAll('.lblCurrentYear').forEach(el => {
+        el.textContent = new Date().getFullYear();
+      });
+
+      if (!IS_NATIVE_GAS) {
+        const creds = getStoredGasCredentials();
+        if (!creds.url || !creds.pin) {
+          setLoading(false);
+          renderAllViews();
+          openGasAuthModal();
+          return;
+        }
+      }
+      fetchInitialPortfolioData();
+    });
+
+    function setLoading(isLoading, message = 'กำลังประมวลผล...') {
+      const overlay = document.getElementById('loadingOverlay');
+      document.getElementById('loadingText').textContent = message;
+      overlay.classList.toggle('hidden', !isLoading);
+      if (loadingSafetyTimer) {
+        clearTimeout(loadingSafetyTimer);
+        loadingSafetyTimer = null;
+      }
+      if (isLoading) {
+        loadingSafetyTimer = setTimeout(() => {
+          overlay.classList.add('hidden');
+          showToast('การเชื่อมต่อใช้เวลานานผิดปกติ กรุณารีเฟรชหน้าเว็บครับ', true);
+        }, 20000);
+      }
+    }
+
+    function showToast(message, isError = false) {
+      const box = document.getElementById('toastBox');
+      box.textContent = message;
+      box.className = `fixed top-16 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-3 rounded-xl border shadow-2xl text-xs font-medium ${
+        isError
+          ? 'bg-[#151C24] border-[#FB7185] text-[#FB7185]'
+          : 'bg-[#151C24] border-[#00E676] text-[#00E676]'
+      }`;
+      box.classList.remove('hidden');
+      setTimeout(() => box.classList.add('hidden'), 4200);
+    }
+
+    function escapeHtml(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function D(val, fallback = 0) {
+      try {
+        if (val === '' || val === null || val === undefined) return new Decimal(fallback);
+        const d = new Decimal(val);
+        return d.isFinite() ? d : new Decimal(fallback);
+      } catch (e) {
+        return new Decimal(fallback);
+      }
+    }
+
+    function fmtNum(decimalOrNum, decimals = 2) {
+      const d = D(decimalOrNum, 0);
+      const fixed = d.toFixed(decimals);
+      const parts = fixed.split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return parts.join('.');
+    }
+
+    function fmtShares(val) {
+      const d = D(val, 0);
+      if (d.eq(0)) return '0';
+      return d.toFixed(8).replace(/\.?0+$/, '');
+    }
+
+    function switchMainTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-dimeGreen', 'font-semibold');
+        btn.classList.add('text-slate-400');
+      });
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      activeBtn.classList.remove('text-slate-400');
+      activeBtn.classList.add('text-dimeGreen', 'font-semibold');
+
+      if (tabName === 'simulator') runAllSimulators();
+      if (tabName === 'planner') buildDcaTableRowsAndCalculate();
+    }
+
+    function switchRecordSubTab(sub) {
+      ['tx', 'fcd', 'split'].forEach(k => {
+        document.getElementById(`recordSub-${k}`).classList.toggle('hidden', k !== sub);
+        const btn = document.getElementById(`subBtn${k.charAt(0).toUpperCase() + k.slice(1)}`);
+        btn.className = k === sub
+          ? 'py-2 rounded-lg bg-dimeGreen text-dimeBg transition'
+          : 'py-2 rounded-lg text-slate-300 hover:text-white transition';
+      });
+      if (sub === 'split') previewSplitCalc();
+    }
+
+    function toggleDisplayCurrency() {
+      DISPLAY_CURRENCY = DISPLAY_CURRENCY === 'THB' ? 'USD' : 'THB';
+      document.getElementById('lblDisplayCurrency').textContent = DISPLAY_CURRENCY === 'THB' ? 'THB (฿)' : 'USD ($)';
+      renderAllViews();
+    }
+
+    function toggleCalcMode() {
+      CALC_MODE = CALC_MODE === 'DIME' ? 'ACTUAL_FX' : 'DIME';
+      try { localStorage.setItem('dime_calc_mode', CALC_MODE); } catch (e) {}
+      updateCalcModeButtonUi();
+      renderDashboard();
+      showToast(CALC_MODE === 'DIME'
+        ? 'สลับเป็น "โหมดตรงแอป Dime!" (คิดกำไรหุ้นคูณเรทปัจจุบันเหมือนหน้าแอป Dime! เป๊ะ)'
+        : 'สลับเป็น "โหมดรวมต้นทุน FX จริง" (คิดรวมกำไร/ขาดทุนจากอัตราแลกเปลี่ยนตอนซื้อ)');
+    }
+
+    function updateCalcModeButtonUi() {
+      const lbl = document.getElementById('lblCalcMode');
+      const btn = document.getElementById('btnToggleDimeMode');
+      const cardLbl = document.getElementById('lblCardNetPL');
+      if (CALC_MODE === 'DIME') {
+        lbl.textContent = 'โหมดตรงแอป Dime!';
+        btn.className = 'px-2.5 py-1.5 rounded-lg bg-dimeCard border border-dimeGreen text-[11px] font-semibold text-dimeGreen transition';
+        if (cardLbl) cardLbl.textContent = 'กำไรของสินทรัพย์ที่ถืออยู่ (ตรงแอป Dime!)';
+      } else {
+        lbl.textContent = 'โหมดทุน FX จริง';
+        btn.className = 'px-2.5 py-1.5 rounded-lg bg-dimeCard border border-sky-400 text-[11px] font-semibold text-sky-400 transition';
+        if (cardLbl) cardLbl.textContent = 'กำไร/ขาดทุนสุทธิรวม (รวม FX จริง)';
+      }
+    }
+
+    function onQuickHeaderFxInput(rawVal) {
+      const v = Number(rawVal);
+      if (isFinite(v) && v > 0) {
+        APP_STATE.settings.currentFxRate = v;
+        document.getElementById('setFxRate').value = v;
+        renderDashboard();
+        runAllSimulators();
+        recalculateDcaAllocationsInPlace();
+      }
+    }
+
+    function saveQuickHeaderFxToSheet(rawVal) {
+      const v = Number(rawVal);
+      if (!isFinite(v) || v <= 0) {
+        showToast('กรุณาระบุเรท USD/THB ให้มากกว่า 0', true);
+        return;
+      }
+      APP_STATE.settings.currentFxRate = v;
+      document.getElementById('setFxRate').value = v;
+      renderAllViews();
+      google.script.run
+        .withSuccessHandler(state => {
+          applyServerState(state);
+          showToast(`อัปเดตเรทเป็น 1 USD = ${v} THB เรียบร้อยแล้ว`);
+        })
+        .withFailureHandler(err => showToast(err.message, true))
+        .updateSystemSettings({
+          currentFxRate: v,
+          defaultUsTaxRate: Number(APP_STATE.settings.defaultUsTaxRate || 15),
+          defaultThTaxRate: Number(APP_STATE.settings.defaultThTaxRate || 10)
+        });
+    }
+
+    function toggleHoldingCard(symbol) {
+      if (EXPANDED_HOLDINGS.has(symbol)) {
+        EXPANDED_HOLDINGS.delete(symbol);
+      } else {
+        EXPANDED_HOLDINGS.add(symbol);
+      }
+      const drawer = document.getElementById(`holdingDrawer-${symbol}`);
+      const arrow = document.getElementById(`holdingArrow-${symbol}`);
+      if (drawer) drawer.classList.toggle('hidden', !EXPANDED_HOLDINGS.has(symbol));
+      if (arrow) arrow.textContent = EXPANDED_HOLDINGS.has(symbol) ? '▴' : '▾';
+      updateExpandAllButtonText();
+    }
+
+    function toggleExpandAllHoldings() {
+      const allSyms = APP_STATE.holdings.map(h => h.symbol);
+      if (EXPANDED_HOLDINGS.size >= allSyms.length && allSyms.length > 0) {
+        EXPANDED_HOLDINGS.clear();
+      } else {
+        allSyms.forEach(s => EXPANDED_HOLDINGS.add(s));
+      }
+      renderDashboard();
+    }
+
+    function updateExpandAllButtonText() {
+      const btn = document.getElementById('btnExpandAllHoldings');
+      if (!btn) return;
+      const total = APP_STATE.holdings.length;
+      btn.textContent = (total > 0 && EXPANDED_HOLDINGS.size >= total)
+        ? 'พับเก็บทั้งหมด'
+        : 'กางรายละเอียดทั้งหมด';
+    }
+
+    function fetchInitialPortfolioData() {
+      setLoading(true, 'กำลังโหลดข้อมูลพอร์ตจาก Google Sheets...');
+      google.script.run
+        .withSuccessHandler(state => {
+          applyServerState(state);
+          setLoading(false);
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          showToast('โหลดข้อมูลไม่สำเร็จ: ' + err.message, true);
+        })
+        .getInitialData();
+    }
+
+    function handleSyncMarketData() {
+      setLoading(true, 'กำลังดึงราคาตลาดจริง เรทค่าเงิน และกรองปันผลปกติ...');
+      google.script.run
+        .withSuccessHandler(state => {
+          applyServerState(state);
+          setLoading(false);
+          showToast(state.syncMessage || 'อัปเดตราคาตลาดสำเร็จแล้ว');
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          showToast('อัปเดตราคาตลาดไม่สำเร็จ: ' + err.message, true);
+        })
+        .syncMarketData();
+    }
+
+    function applyServerState(state) {
+      if (!state) return;
+      APP_STATE = state;
+      const fx = D(APP_STATE.settings.currentFxRate, 34.50);
+      if (!document.getElementById('txFxRate').value) {
+        document.getElementById('txFxRate').value = fx.toFixed(4);
+      }
+      document.getElementById('quickHeaderFxInput').value = Number(fx.toFixed(4));
+      document.getElementById('setFxRate').value = fx.toFixed(4);
+      document.getElementById('setUsTax').value = D(APP_STATE.settings.defaultUsTaxRate, 15).toFixed(2);
+      document.getElementById('setThTax').value = D(APP_STATE.settings.defaultThTaxRate, 10).toFixed(2);
+      renderAllViews();
+    }
+
+    function renderAllViews() {
+      const fx = D(APP_STATE.settings.currentFxRate, 34.50);
+      const fcdAvg = D(APP_STATE.fcdSummary.avgFxRate, 0);
+      if (document.activeElement !== document.getElementById('quickHeaderFxInput')) {
+        document.getElementById('quickHeaderFxInput').value = Number(fx.toFixed(4));
+      }
+      document.getElementById('fxHeaderFcdPart').textContent =
+        `| FCD Avg: ${fcdAvg.gt(0) ? fmtNum(fcdAvg, 4) : '-'}`;
+      document.getElementById('dashFcdPill').textContent =
+        `FCD คงเหลือ: ${fmtNum(APP_STATE.fcdSummary.usdBalance, 2)} USD`;
+
+      renderDashboard();
+      renderFcdSection();
+      populateHoldingSelectors();
+      buildDcaTableRowsAndCalculate();
+      renderTransactionsHistory();
+      runAllSimulators();
+      onTxSymbolInput();
+      updateLiveTxPreview();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function renderDashboard() {
+      const curFx = D(APP_STATE.settings.currentFxRate, 34.50);
+      let totalValThb = new Decimal(0);
+      let totalValUsd = new Decimal(0);
+      let totalCostThbActual = new Decimal(0);
+      let totalCostThbDime = new Decimal(0);
+      let totalCostUsd = new Decimal(0);
+      let totalStockPLThbActualFx = new Decimal(0);
+      let totalFxPLThbActual = new Decimal(0);
+      let totalDimeStylePLThb = new Decimal(0);
+
+      const chartItems = [];
+      const container = document.getElementById('holdingsCardsContainer');
+      container.innerHTML = '';
+
+      if (APP_STATE.holdings.length === 0) {
+        container.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">ยังไม่มีรายการหุ้นในพอร์ต ไปที่เมนู "บันทึก/สลิป" เพื่อเริ่มต้น</div>`;
+      }
+
+      const enrichedHoldings = APP_STATE.holdings.map(h => {
+        const shares = D(h.totalShares, 0);
+        const avgPrice = D(h.avgPriceOriginal, 0);
+        const curPrice = D(h.currentPrice, 0);
+        const avgFx = h.market === 'TH' ? new Decimal(1) : D(h.avgFxRate, curFx);
+        const mktFx = h.market === 'TH' ? new Decimal(1) : curFx;
+        const annDiv = D(h.annualDivPerShare, 0);
+
+        const costUsd = h.market === 'TH'
+          ? (curFx.gt(0) ? shares.mul(avgPrice).div(curFx) : new Decimal(0))
+          : shares.mul(avgPrice);
+        const costThbActual = shares.mul(avgPrice).mul(avgFx);
+        const costThbDime = shares.mul(avgPrice).mul(mktFx);
+
+        const valNative = shares.mul(curPrice);
+        const valThb = valNative.mul(mktFx);
+        const valUsd = h.market === 'TH'
+          ? (curFx.gt(0) ? valThb.div(curFx) : new Decimal(0))
+          : valNative;
+
+        const stockPLThb = curPrice.minus(avgPrice).mul(shares).mul(avgFx);
+        const fxPLThb = h.market === 'TH' ? new Decimal(0) : valNative.mul(mktFx.minus(avgFx));
+        const netPLThbActual = stockPLThb.plus(fxPLThb);
+
+        const netPLUsd = valUsd.minus(costUsd);
+        const netPLThbDime = h.market === 'TH' ? valThb.minus(costThbActual) : netPLUsd.mul(mktFx);
+
+        totalValThb = totalValThb.plus(valThb);
+        totalValUsd = totalValUsd.plus(valUsd);
+        totalCostThbActual = totalCostThbActual.plus(costThbActual);
+        totalCostThbDime = totalCostThbDime.plus(costThbDime);
+        totalCostUsd = totalCostUsd.plus(costUsd);
+        totalStockPLThbActualFx = totalStockPLThbActualFx.plus(stockPLThb);
+        totalFxPLThbActual = totalFxPLThbActual.plus(fxPLThb);
+        totalDimeStylePLThb = totalDimeStylePLThb.plus(netPLThbDime);
+
+        return {
+          ...h,
+          shares, avgPrice, curPrice, avgFx, mktFx, annDiv,
+          costUsd, costThbActual, costThbDime, valThb, valUsd,
+          stockPLThb, fxPLThb, netPLThbActual, netPLThbDime, netPLUsd
+        };
+      });
+
+      enrichedHoldings.sort((a, b) => Number(b.valThb.minus(a.valThb)));
+
+      const isDimeMode = CALC_MODE === 'DIME';
+      const palette = ['#00E676', '#34D399', '#38BDF8', '#A78BFA', '#FBBF24', '#FB7185', '#2DD4BF', '#F472B6'];
+
+      enrichedHoldings.forEach((item, idx) => {
+        const weightPct = totalValThb.gt(0) ? item.valThb.div(totalValThb).mul(100) : new Decimal(0);
+        const accentColor = palette[idx % palette.length];
+
+        if (item.valThb.gt(0)) {
+          chartItems.push({
+            symbol: item.symbol,
+            valThb: Number(item.valThb.toFixed(2)),
+            pct: Number(weightPct.toFixed(2))
+          });
+        }
+
+        const thbBreakEvenPrice = (item.market === 'US' && curFx.gt(0))
+          ? item.avgPrice.mul(item.avgFx).div(curFx)
+          : item.avgPrice;
+
+        const usedCostThb = isDimeMode ? item.costThbDime : item.costThbActual;
+        const usedNetPLThb = isDimeMode ? item.netPLThbDime : item.netPLThbActual;
+
+        const avgPriceUsd = item.market === 'TH'
+          ? (curFx.gt(0) ? item.avgPrice.div(curFx) : new Decimal(0))
+          : item.avgPrice;
+        const avgPriceThb = item.market === 'TH'
+          ? item.avgPrice
+          : item.avgPrice.mul(isDimeMode ? item.mktFx : item.avgFx);
+
+        const yocPct = item.avgPrice.gt(0) ? item.annDiv.div(item.avgPrice).mul(100) : new Decimal(0);
+        const netPctThb = usedCostThb.gt(0) ? usedNetPLThb.div(usedCostThb).mul(100) : new Decimal(0);
+        const netPctUsd = item.costUsd.gt(0) ? item.netPLUsd.div(item.costUsd).mul(100) : new Decimal(0);
+
+        const curSym = item.market === 'TH' ? '฿' : '$';
+        const showPrimaryThb = DISPLAY_CURRENCY === 'THB';
+
+        const mainValStr = showPrimaryThb
+          ? `${fmtNum(item.valThb, 2)} THB`
+          : `$${fmtNum(item.valUsd, 2)}`;
+        const subValStr = showPrimaryThb
+          ? `≈ $${fmtNum(item.valUsd, 2)}`
+          : `≈ ฿${fmtNum(item.valThb, 2)}`;
+        const costSummaryStr = showPrimaryThb
+          ? `ทุนรวม ${fmtNum(usedCostThb, 2)} ฿ ($${fmtNum(item.costUsd, 2)})`
+          : `ทุนรวม $${fmtNum(item.costUsd, 2)} (${fmtNum(usedCostThb, 2)} ฿)`;
+
+        const primaryPL = showPrimaryThb ? usedNetPLThb : item.netPLUsd;
+        const primaryPct = showPrimaryThb ? netPctThb : netPctUsd;
+        const isProfit = primaryPL.gte(0);
+        const plColor = isProfit ? 'text-dimeProfit' : 'text-dimeLoss';
+        const trendArrow = isProfit ? '↗' : '↘';
+        const plSign = isProfit ? '+' : '-';
+
+        const plAmountMain = showPrimaryThb
+          ? `(${plSign}${fmtNum(usedNetPLThb.abs(), 2)} THB)`
+          : `(${plSign}$${fmtNum(item.netPLUsd.abs(), 2)})`;
+
+        const symSafe = escapeHtml(item.symbol);
+        const isExpanded = EXPANDED_HOLDINGS.has(item.symbol);
+
+        const card = document.createElement('div');
+        card.className = 'bg-dimeBg border border-dimeBorder hover:border-slate-600 rounded-2xl overflow-hidden transition';
+        card.innerHTML = `
+          <div onclick="toggleHoldingCard('${symSafe}')" class="px-4 py-3.5 flex items-center justify-between gap-3 cursor-pointer select-none">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-full bg-dimeCard border border-dimeBorder flex items-center justify-center font-bold text-xs shrink-0"
+                style="color: ${accentColor}; border-color: ${accentColor}55;">
+                ${symSafe.slice(0, 4)}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-bold text-white text-sm sm:text-base">${symSafe}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-dimeCard text-slate-400">${escapeHtml(item.market)}</span>
+                </div>
+                <div class="text-xs text-slate-400 mt-0.5">สัดส่วน ${fmtNum(weightPct, 2)}%</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-4 sm:gap-7">
+              <div class="text-right">
+                <div class="font-bold text-white text-sm sm:text-base">${mainValStr}</div>
+                <div class="text-[11px] text-slate-400">${subValStr}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${costSummaryStr}</div>
+              </div>
+
+              <div class="text-right min-w-[92px] sm:min-w-[110px]">
+                <div class="font-bold text-sm sm:text-base ${plColor}">${trendArrow} ${primaryPct.gte(0) ? '+' : ''}${fmtNum(primaryPct, 2)}%</div>
+                <div class="text-xs font-medium ${plColor} mt-0.5">${plAmountMain}</div>
+              </div>
+
+              <span id="holdingArrow-${symSafe}" class="text-slate-400 text-xs pl-1">${isExpanded ? '▴' : '▾'}</span>
+            </div>
+          </div>
+
+          <div id="holdingDrawer-${symSafe}" onclick="event.stopPropagation()" class="${isExpanded ? '' : 'hidden'} border-t border-dimeBorder bg-[#111720] px-4 py-3.5 space-y-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div class="bg-dimeBg/80 border border-dimeBorder rounded-xl p-2.5">
+                <p class="text-[11px] text-slate-400">จำนวนหุ้นที่มี</p>
+                <p class="font-semibold text-white mt-0.5">${fmtShares(item.shares)} หุ้น</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">ทุนเฉลี่ย $${fmtNum(avgPriceUsd, 2)} (฿${fmtNum(avgPriceThb, 2)})</p>
+              </div>
+
+              <div class="bg-dimeBg/80 border border-dimeBorder rounded-xl p-2.5">
+                <p class="text-[11px] text-slate-400">จุดคุ้มทุนเงินบาทจริง</p>
+                <p class="font-semibold text-slate-200 mt-0.5">${curSym}${fmtNum(thbBreakEvenPrice, 2)}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">เรทแลกตอนซื้อ: ${fmtNum(item.avgFx, 2)}</p>
+              </div>
+
+              <div class="bg-dimeBg/80 border border-dimeBorder rounded-xl p-2.5">
+                <label class="block text-[11px] text-slate-400 mb-1">ราคาตลาดจริง (${item.market === 'TH' ? 'THB' : 'USD'})</label>
+                <input type="number" step="any" min="0" value="${item.curPrice.toFixed(2)}"
+                  onchange="saveInlineHoldingEdit('${symSafe}', 'currentPrice', this.value)"
+                  class="w-full bg-dimeCard border border-dimeBorder rounded-lg px-2.5 py-1 text-xs font-semibold text-white focus:border-dimeGreen outline-none" />
+              </div>
+
+              <div class="bg-dimeBg/80 border border-dimeBorder rounded-xl p-2.5">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[11px] text-slate-400">ปันผล/ปี</span>
+                  <span class="text-[10px] text-dimeGreen font-medium">YoC ${fmtNum(yocPct, 2)}%</span>
+                </div>
+                <input type="number" step="any" min="0" value="${item.annDiv.toFixed(4)}"
+                  onchange="saveInlineHoldingEdit('${symSafe}', 'annualDivPerShare', this.value)"
+                  class="w-full bg-dimeCard border border-dimeBorder rounded-lg px-2.5 py-1 text-xs text-slate-200 focus:border-dimeGreen outline-none" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dimeBorder/60 text-[11px] text-slate-400">
+              <div>
+                แยกผลตอบแทนจริง: ราคาหุ้นเพียวๆ <strong class="${item.stockPLThb.gte(0) ? 'text-dimeProfit' : 'text-dimeLoss'}">${item.stockPLThb.gte(0) ? '+' : '-'}฿${fmtNum(item.stockPLThb.abs(), 2)}</strong>
+                | ค่าเงิน (FX) <strong class="${item.fxPLThb.gte(0) ? 'text-dimeProfit' : 'text-dimeLoss'}">${item.fxPLThb.gte(0) ? '+' : '-'}฿${fmtNum(item.fxPLThb.abs(), 2)}</strong>
+                | ดอลลาร์ <strong class="${item.netPLUsd.gte(0) ? 'text-dimeProfit' : 'text-dimeLoss'}">${item.netPLUsd.gte(0) ? '+' : '-'}$${fmtNum(item.netPLUsd.abs(), 2)}</strong>
+              </div>
+              <button type="button" onclick="confirmDeleteHolding('${symSafe}')"
+                class="px-2.5 py-1 rounded-lg bg-dimeBg border border-dimeBorder text-slate-400 hover:text-dimeLoss hover:border-dimeLoss transition">
+                🗑️ ลบหุ้นนี้
+              </button>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      updateExpandAllButtonText();
+
+      const activeTotalCostThb = isDimeMode ? totalCostThbDime : totalCostThbActual;
+      const activeNetPLThb = isDimeMode ? totalDimeStylePLThb : totalStockPLThbActualFx.plus(totalFxPLThbActual);
+      const totalReturnPct = activeTotalCostThb.gt(0) ? activeNetPLThb.div(activeTotalCostThb).mul(100) : new Decimal(0);
+
+      if (DISPLAY_CURRENCY === 'THB') {
+        document.getElementById('dashTotalValue').textContent = `฿${fmtNum(totalValThb, 2)}`;
+        document.getElementById('dashTotalValueSub').textContent = `(≈ $${fmtNum(totalValUsd, 2)})`;
+        document.getElementById('dashTotalCost').textContent = `฿${fmtNum(activeTotalCostThb, 2)} ($${fmtNum(totalCostUsd, 2)})`;
+      } else {
+        document.getElementById('dashTotalValue').textContent = `$${fmtNum(totalValUsd, 2)}`;
+        document.getElementById('dashTotalValueSub').textContent = `(≈ ฿${fmtNum(totalValThb, 2)})`;
+        document.getElementById('dashTotalCost').textContent = `$${fmtNum(totalCostUsd, 2)} (฿${fmtNum(activeTotalCostThb, 2)})`;
+      }
+
+      const pctEl = document.getElementById('dashTotalPct');
+      const netSign = activeNetPLThb.gte(0) ? '+' : '-';
+      pctEl.textContent = `${totalReturnPct.gte(0) ? '+' : ''}${fmtNum(totalReturnPct, 2)}% (${netSign}฿${fmtNum(activeNetPLThb.abs(), 2)})`;
+      pctEl.className = totalReturnPct.gte(0) ? 'text-dimeProfit' : 'text-dimeLoss';
+
+      stylePlElement('dashNetPLThb', activeNetPLThb);
+      stylePlElement('dashStockPLThb', totalStockPLThbActualFx);
+      stylePlElement('dashFxPLThb', totalFxPLThbActual);
+
+      const currentYearPrefix = String(new Date().getFullYear());
+      let ytdRealizedThb = new Decimal(0);
+      let ytdNetDivThb = new Decimal(0);
+
+      APP_STATE.transactions.forEach(tx => {
+        if (!String(tx.date || '').startsWith(currentYearPrefix)) return;
+        if (tx.type === 'SELL') {
+          ytdRealizedThb = ytdRealizedThb.plus(D(tx.realizedPL, 0));
+        } else if (tx.type === 'DIVIDEND') {
+          const net = Decimal.max(0, D(tx.price, 0).minus(D(tx.taxWithheld, 0)));
+          const txFx = tx.payCurrency === 'THB' ? new Decimal(1) : D(tx.fxRate, curFx);
+          ytdNetDivThb = ytdNetDivThb.plus(net.mul(txFx));
+        }
+      });
+
+      const ytdRealEl = document.getElementById('dashYtdRealized');
+      ytdRealEl.textContent = `${ytdRealizedThb.gte(0) ? '+' : ''}฿${fmtNum(ytdRealizedThb, 2)}`;
+      ytdRealEl.className = `text-lg font-bold mt-1 ${ytdRealizedThb.gte(0) ? 'text-dimeProfit' : 'text-dimeLoss'}`;
+      document.getElementById('dashYtdDividend').textContent = `฿${fmtNum(ytdNetDivThb, 2)}`;
+
+      renderDoughnutChart(chartItems);
+    }
+
+    function stylePlElement(elId, decVal) {
+      const el = document.getElementById(elId);
+      const sign = decVal.gte(0) ? '+' : '-';
+      el.textContent = `${sign}฿${fmtNum(decVal.abs(), 2)}`;
+      el.className = `text-base font-bold mt-0.5 ${decVal.gte(0) ? 'text-dimeProfit' : 'text-dimeLoss'}`;
+    }
+
+    function renderDoughnutChart(chartItems) {
+      const canvas = document.getElementById('portfolioChart');
+      const emptyMsg = document.getElementById('emptyChartMsg');
+      if (portfolioDoughnutChart) {
+        portfolioDoughnutChart.destroy();
+        portfolioDoughnutChart = null;
+      }
+      if (!chartItems.length) {
+        emptyMsg.classList.remove('hidden');
+        return;
+      }
+      emptyMsg.classList.add('hidden');
+
+      const palette = ['#00E676', '#34D399', '#38BDF8', '#A78BFA', '#FBBF24', '#FB7185', '#2DD4BF', '#F472B6'];
+      const labelsWithPct = chartItems.map(it => `${it.symbol} (${it.pct.toFixed(2)}%)`);
+      const values = chartItems.map(it => it.valThb);
+      const pctList = chartItems.map(it => it.pct);
+
+      const slicePercentPlugin = {
+        id: 'slicePercentPlugin',
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          const meta = chart.getDatasetMeta(0);
+          if (!meta || !meta.data) return;
+
+          ctx.save();
+          ctx.font = 'bold 11px Prompt, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          meta.data.forEach((arc, index) => {
+            const pct = pctList[index] || 0;
+            if (pct < 3.5) return;
+            const pos = arc.tooltipPosition();
+            const labelText = `${pct.toFixed(1)}%`;
+
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = 'rgba(11, 15, 20, 0.85)';
+            ctx.strokeText(labelText, pos.x, pos.y);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(labelText, pos.x, pos.y);
+          });
+          ctx.restore();
+        }
+      };
+
+      portfolioDoughnutChart = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels: labelsWithPct,
+          datasets: [{
+            data: values,
+            backgroundColor: chartItems.map((_, idx) => palette[idx % palette.length]),
+            borderColor: '#151C24',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '52%',
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { color: '#E2E8F0', font: { family: 'Prompt', size: 11 }, padding: 12 }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const idx = context.dataIndex;
+                  const item = chartItems[idx];
+                  return ` ${item.symbol}: ฿${fmtNum(item.valThb, 2)} (${item.pct.toFixed(2)}%)`;
+                }
+              }
+            }
+          }
+        },
+        plugins: [slicePercentPlugin]
+      });
+    }
+
+    function saveInlineHoldingEdit(symbol, field, rawVal) {
+      const num = Number(rawVal);
+      if (!isFinite(num) || num < 0) {
+        showToast('กรุณากรอกตัวเลขที่ไม่ติดลบ', true);
+        renderDashboard();
+        return;
+      }
+      const payload = { symbol: symbol };
+      payload[field] = num;
+      google.script.run
+        .withSuccessHandler(state => {
+          applyServerState(state);
+          showToast(`อัปเดตข้อมูล ${symbol} เรียบร้อยแล้ว`);
+        })
+        .withFailureHandler(err => showToast(err.message, true))
+        .updateHoldingInline(payload);
+    }
+
+    function confirmDeleteHolding(symbol) {
+      if (!confirm(`ต้องการลบหุ้น "${symbol}" ออกจากหน้าพอร์ตปัจจุบันใช่หรือไม่?`)) return;
+      setLoading(true, `กำลังลบหุ้น ${symbol}...`);
+      google.script.run
+        .withSuccessHandler(state => {
+          EXPANDED_HOLDINGS.delete(symbol);
+          applyServerState(state);
+          setLoading(false);
+          showToast(`ลบหุ้น ${symbol} ออกจากหน้าพอร์ตเรียบร้อยแล้ว`);
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          showToast(err.message, true);
+        })
+        .deleteHoldingItem(symbol);
+    }
+
+    function onTxSymbolInput() {
+      const sym = document.getElementById('txSymbol').value.trim().toUpperCase();
+      const type = document.getElementById('txType').value;
+      const hintEl = document.getElementById('txHoldingHint');
+      const maxBtn = document.getElementById('btnFillMaxShares');
+
+      if (!sym) {
+        hintEl.textContent = 'พิมพ์ชื่อหุ้นเพื่อเช็กยอดคงเหลือในพอร์ต';
+        hintEl.className = 'text-[10px] text-slate-400 mt-1';
+        maxBtn.classList.add('hidden');
+        updateLiveTxPreview();
+        return;
+      }
+
+      const found = APP_STATE.holdings.find(h => h.symbol === sym && D(h.totalShares).gt(0));
+      if (found) {
+        const unit = found.market === 'TH' ? '฿' : '$';
+        hintEl.textContent = `มีในพอร์ต: ${fmtShares(found.totalShares)} หุ้น (ทุนเฉลี่ย ${unit}${fmtNum(found.avgPriceOriginal, 2)})`;
+        hintEl.className = 'text-[10px] text-dimeGreen mt-1 font-medium';
+        if (type === 'SELL' || type === 'DIVIDEND') {
+          maxBtn.textContent = type === 'SELL' ? 'ขายทั้งหมด (Max)' : 'ดึงหุ้นทั้งหมด';
+          maxBtn.classList.remove('hidden');
+        } else {
+          maxBtn.classList.add('hidden');
+        }
+      } else {
+        hintEl.textContent = type === 'SELL' ? '⚠️ ไม่พบหุ้นตัวนี้ในพอร์ต' : 'รายการหุ้นใหม่ (ยังไม่มีในพอร์ต)';
+        hintEl.className = `text-[10px] mt-1 ${type === 'SELL' ? 'text-dimeLoss font-semibold' : 'text-slate-400'}`;
+        maxBtn.classList.add('hidden');
+      }
+      updateLiveTxPreview();
+    }
+
+    function fillMaxAvailableShares() {
+      const sym = document.getElementById('txSymbol').value.trim().toUpperCase();
+      const found = APP_STATE.holdings.find(h => h.symbol === sym && D(h.totalShares).gt(0));
+      if (!found) {
+        showToast('ไม่พบยอดหุ้นคงเหลือในพอร์ต', true);
+        return;
+      }
+      document.getElementById('txShares').value = fmtShares(found.totalShares);
+      updateLiveTxPreview();
+    }
+
+    function onTxPriceInput() {
+      if (document.getElementById('txType').value === 'DIVIDEND') recalcDivTaxAmount();
+      else updateLiveTxPreview();
+    }
+
+    function clearFormBeforeNewSlipScan() {
+      clearOcrWarnings();
+      document.getElementById('txHashInput').value = '';
+      document.getElementById('txSymbol').value = '';
+      document.getElementById('txShares').value = '';
+      document.getElementById('txPrice').value = '';
+      document.getElementById('txFee').value = '0';
+      document.getElementById('txFee').disabled = false;
+      document.getElementById('chkDimeFreeFee').checked = false;
+      document.getElementById('chkUseFcdWallet').checked = false;
+      document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('txFxRate').value = D(APP_STATE.settings.currentFxRate, 34.50).toFixed(4);
+    }
+
+    async function handleSlipUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      clearFormBeforeNewSlipScan();
+
+      const statusArea = document.getElementById('ocrStatusArea');
+      const statusText = document.getElementById('ocrStatusText');
+      const pctText = document.getElementById('ocrProgressPct');
+      const bar = document.getElementById('ocrProgressBar');
+
+      statusArea.classList.remove('hidden');
+      statusText.textContent = 'กำลังวิเคราะห์สีคำสั่งซื้อ/ขาย และตัดเฉพาะไอคอนมุมขวาบน...';
+      pctText.textContent = '5%';
+      bar.style.width = '5%';
+
+      try {
+        const img = await loadImageFromFile(file);
+        const canvas = document.getElementById('ocrPreprocessCanvas');
+        const visualHints = preprocessDimeSlipToCanvas(img, canvas);
+
+        statusText.textContent = 'กำลังสแกนข้อความภาษาไทย+อังกฤษด้วย Tesseract.js...';
+        const result = await Tesseract.recognize(canvas, 'eng+tha', {
+          logger: m => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              const pct = Math.round(m.progress * 100);
+              pctText.textContent = `${pct}%`;
+              bar.style.width = `${pct}%`;
+            }
+          }
+        });
+
+        const rawText = (result && result.data && result.data.text) ? result.data.text : '';
+        parseDimeSlipTextAndFillForm(rawText, visualHints);
+        statusText.textContent = 'สแกนสลิปเสร็จสมบูรณ์ กรุณาตรวจทานข้อมูลด้านล่างก่อนกดบันทึก';
+        pctText.textContent = '100%';
+        bar.style.width = '100%';
+      } catch (err) {
+        showToast('ไม่สามารถสแกนสลิปได้: ' + err.message, true);
+        statusText.textContent = 'เกิดข้อผิดพลาดในการสแกนสลิป';
+      }
+    }
+
+    function loadImageFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('อ่านไฟล์รูปภาพไม่สำเร็จ'));
+          img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error('เปิดไฟล์ไม่สำเร็จ'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function preprocessDimeSlipToCanvas(img, canvas) {
+      const probeCanvas = document.createElement('canvas');
+      probeCanvas.width = img.width;
+      probeCanvas.height = img.height;
+      const probeCtx = probeCanvas.getContext('2d');
+      probeCtx.drawImage(img, 0, 0);
+
+      const fullData = probeCtx.getImageData(0, 0, img.width, img.height).data;
+      const w = img.width;
+      const h = img.height;
+
+      let rightTopGreenCount = 0;
+      let rightTopSamples = 0;
+      for (let y = Math.floor(h * 0.11); y < Math.floor(h * 0.30); y += 3) {
+        for (let x = Math.floor(w * 0.56); x < Math.floor(w * 0.98); x += 3) {
+          const idx = (y * w + x) * 4;
+          const r = fullData[idx], g = fullData[idx + 1], b = fullData[idx + 2];
+          rightTopSamples++;
+          if (g > 135 && (g - r) > 40 && (g - b) > 20) rightTopGreenCount++;
+        }
+      }
+      const hasRightTopIcon = (rightTopGreenCount / Math.max(1, rightTopSamples)) > 0.008;
+
+      let leftCoralSellPixels = 0;
+      let leftGreenBuyPixels = 0;
+      for (let y = Math.floor(h * 0.15); y < Math.floor(h * 0.48); y += 2) {
+        for (let x = Math.floor(w * 0.04); x < Math.floor(w * 0.54); x += 2) {
+          const idx = (y * w + x) * 4;
+          const r = fullData[idx], g = fullData[idx + 1], b = fullData[idx + 2];
+          if (r > 170 && (r - g) > 45 && (r - b) > 20) {
+            leftCoralSellPixels++;
+          } else if (g > 165 && (g - r) > 50 && (g - b) > 25) {
+            leftGreenBuyPixels++;
+          }
+        }
+      }
+
+      let colorOrderType = null;
+      if (leftCoralSellPixels > 35 && leftCoralSellPixels > leftGreenBuyPixels * 0.5) {
+        colorOrderType = 'SELL';
+      } else if (leftGreenBuyPixels > 45 && leftCoralSellPixels < 15) {
+        colorOrderType = 'BUY';
+      }
+
+      const cropTop = Math.floor(h * 0.11);
+      const cropBottom = Math.floor(h * 0.05);
+      const cropHeight = Math.max(1, h - cropTop - cropBottom);
+
+      const scale = w < 1500 ? (1500 / w) : 1;
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(cropHeight * scale);
+
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, cropTop, w, cropHeight, 0, 0, canvas.width, canvas.height);
+
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imageData.data;
+
+      let totalLum = 0;
+      for (let i = 0; i < data.length; i += 16) {
+        totalLum += (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+      }
+      const isDarkSlip = (totalLum / Math.max(1, data.length / 16)) < 128;
+
+      const maskXStart = Math.floor(canvas.width * 0.57);
+      const maskYEnd = Math.floor((h * 0.305 - cropTop) * scale);
+
+      for (let py = 0; py < canvas.height; py++) {
+        for (let px = 0; px < canvas.width; px++) {
+          const idx = (py * canvas.width + px) * 4;
+
+          if (hasRightTopIcon && py >= 0 && py <= maskYEnd && px >= maskXStart) {
+            data[idx] = 255;
+            data[idx + 1] = 255;
+            data[idx + 2] = 255;
+            data[idx + 3] = 255;
+            continue;
+          }
+
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+          let outVal;
+          if (isDarkSlip) {
+            const maxCh = Math.max(r, g, b);
+            if (maxCh <= 78) outVal = 255;
+            else if (maxCh >= 170) outVal = 0;
+            else outVal = Math.round(255 - ((maxCh - 78) / 92) * 255);
+          } else {
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            outVal = lum >= 200 ? 255 : lum <= 90 ? 0 : Math.round(((lum - 90) / 110) * 255);
+          }
+
+          data[idx] = outVal;
+          data[idx + 1] = outVal;
+          data[idx + 2] = outVal;
+          data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(imageData, 0, 0);
+
+      return { colorOrderType };
+    }
+
+    function parseDimeSlipTextAndFillForm(rawText, visualHints = {}) {
+      const normalized = rawText.replace(/,/g, '');
+      const lines = normalized.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const uncertainFields = [];
+
+      let detectedType = null;
+      if (/คำสั่งขาย|ได้รับเงินค่าขาย|ยอดที่จะได้รับคืน|ค่าธรรมเนียมการขาย|TAF\s*Fee|\bSELL\b/i.test(normalized)) {
+        detectedType = 'SELL';
+      } else if (/คำสั่งซื้อ|ยอดที่ต้องชำระ|\bBUY\b/i.test(normalized)) {
+        detectedType = 'BUY';
+      } else if (/ขาย/.test(normalized) && !/ซื้อ/.test(normalized)) {
+        detectedType = 'SELL';
+      } else if (/ซื้อ/.test(normalized) && !/ขาย/.test(normalized)) {
+        detectedType = 'BUY';
+      }
+
+      if (!detectedType && visualHints.colorOrderType) {
+        detectedType = visualHints.colorOrderType;
+      }
+      if (visualHints.colorOrderType === 'SELL') {
+        detectedType = 'SELL';
+      }
+
+      if (!detectedType) {
+        detectedType = 'BUY';
+        uncertainFields.push('txType');
+      }
+      document.getElementById('txType').value = detectedType;
+
+      let detectedSymbol = '';
+      const orderSymMatch = normalized.match(/(?:ซื้อ|ขาย|Buy|Sell)\s+([A-Z]{2,6})\b/i);
+      if (orderSymMatch && !FORBIDDEN_TICKERS.has(orderSymMatch[1].toUpperCase())) {
+        detectedSymbol = orderSymMatch[1].toUpperCase();
+      }
+
+      if (!detectedSymbol) {
+        for (let i = 0; i < lines.length; i++) {
+          if (/NASDAQ|NYSE|AMEX|SET/i.test(lines[i])) {
+            const candidatePool = [lines[i], i > 0 ? lines[i - 1] : ''].join(' ');
+            const tokens = candidatePool.toUpperCase().match(/\b[A-Z]{2,6}\b/g) || [];
+            const valid = tokens.find(t => !FORBIDDEN_TICKERS.has(t));
+            if (valid) {
+              detectedSymbol = valid;
+              break;
+            }
+          }
+        }
+      }
+
+      if (!detectedSymbol) {
+        const allTokens = normalized.toUpperCase().match(/\b[A-Z]{2,5}\b/g) || [];
+        detectedSymbol = allTokens.find(t => !FORBIDDEN_TICKERS.has(t)) || '';
+      }
+
+      if (detectedSymbol) {
+        document.getElementById('txSymbol').value = detectedSymbol;
+      } else {
+        uncertainFields.push('txSymbol');
+      }
+
+      const isThaiMarket = /\bSET\b/i.test(normalized) && !/NASDAQ|NYSE/i.test(normalized);
+      document.getElementById('txMarket').value = isThaiMarket ? 'TH' : 'US';
+      onTxMarketChange();
+
+      let detectedFx = D(APP_STATE.settings.currentFxRate, 34.50);
+      let payCurrency = isThaiMarket ? 'THB' : 'USD';
+      const hasFcdMention = /FCD/i.test(normalized);
+      const fxMatch = normalized.match(/1\s*USD\s*=\s*(\d+\.\d{2,6})\s*THB/i);
+
+      if (fxMatch) {
+        detectedFx = D(fxMatch[1]);
+        payCurrency = 'THB';
+      } else if (/\bTHB\b|บาท/.test(normalized) && !isThaiMarket && !hasFcdMention) {
+        payCurrency = 'THB';
+      }
+      document.getElementById('txPayCurrency').value = payCurrency;
+      document.getElementById('txFxRate').value = detectedFx.toFixed(4);
+
+      if (hasFcdMention && detectedType === 'BUY' && !isThaiMarket && D(APP_STATE.fcdSummary.usdBalance, 0).gt(0)) {
+        document.getElementById('chkUseFcdWallet').checked = true;
+        onUseFcdToggle();
+      } else {
+        document.getElementById('chkUseFcdWallet').checked = false;
+      }
+
+      let detectedShares = null;
+      let detectedPrice = null;
+
+      const buyPairMatch = normalized.match(/(\d+\.\d{2,4})\s*(?:USD|THB)?\s+(\d+\.\d{5,8})\b/i);
+      if (buyPairMatch) {
+        detectedPrice = D(buyPairMatch[1]);
+        detectedShares = D(buyPairMatch[2]);
+      }
+
+      if (!detectedShares || detectedShares.lte(0)) {
+        const sharesWithUnit = normalized.match(/(\d+(?:\.\d{1,8})?)\s*หุ้น/);
+        if (sharesWithUnit && D(sharesWithUnit[1]).gt(0)) {
+          detectedShares = D(sharesWithUnit[1]);
+        } else {
+          for (const line of lines) {
+            if (/VAT|ภาษี|คอมมิช|Commission|Fee/i.test(line)) continue;
+            const m = line.match(/\b(\d+\.\d{5,8})\b/);
+            if (m && D(m[1]).gt(0)) {
+              detectedShares = D(m[1]);
+              break;
+            }
+          }
+        }
+      }
+
+      if (!detectedPrice || detectedPrice.lte(0)) {
+        const mktPriceMatch = normalized.match(/(?:ใช้ราคาตลาด|ราคาตลาด|ตั้งราคา|\(Market\)|\(Limit\))[^\n\d]*(\d+\.\d{2,4})\s*(?:USD|THB)?/i);
+        if (mktPriceMatch && D(mktPriceMatch[1]).gt(0)) {
+          detectedPrice = D(mktPriceMatch[1]);
+        }
+      }
+
+      if (!detectedPrice || detectedPrice.lte(0)) {
+        for (let k = 0; k < lines.length; k++) {
+          if (/ราคาที่ได้จริง/.test(lines[k])) {
+            const sub = [lines[k], lines[k + 1] || '', lines[k + 2] || ''].join(' ');
+            const pm = sub.match(/(\d+\.\d{2,4})\s*(?:USD|THB)/i);
+            if (pm && D(pm[1]).gt(0)) {
+              detectedPrice = D(pm[1]);
+              break;
+            }
+          }
+        }
+      }
+
+      const stockValMatch = normalized.match(/มูลค่าหุ้น[^\n\d-]*(\d+\.\d{2,4})\s*(?:USD|THB)?/i);
+      if ((!detectedPrice || detectedPrice.lte(0)) && detectedShares && detectedShares.gt(0) && stockValMatch) {
+        detectedPrice = D(stockValMatch[1]).div(detectedShares);
+      }
+
+      if (detectedShares && detectedShares.gt(0)) {
+        document.getElementById('txShares').value = detectedShares.toFixed(8).replace(/\.?0+$/, '');
+      } else {
+        uncertainFields.push('txShares');
+      }
+
+      if (detectedPrice && detectedPrice.gt(0)) {
+        document.getElementById('txPrice').value = detectedPrice.toFixed(4).replace(/0+$/, '').replace(/\.$/, '.00');
+      } else {
+        uncertainFields.push('txPrice');
+      }
+
+      let commAmt = new Decimal(0), commInThb = false;
+      let vatAmt = new Decimal(0), vatInThb = false;
+      let regulatoryAmt = new Decimal(0), regInThb = false;
+
+      for (const line of lines) {
+        if (/คอมมิช|Commission/i.test(line)) {
+          const m = line.match(/-?\s*(\d+\.\d{2,6})\s*(USD|THB)?/i);
+          if (m) {
+            commAmt = D(m[1]).abs();
+            commInThb = String(m[2] || '').toUpperCase() === 'THB';
+          }
+        } else if (/ภาษีมูลค่าเพิ่ม|\bVAT\b/i.test(line)) {
+          const v = line.match(/(?:\(VAT\)|VAT)[^\d]*(\d+\.\d{2,6})\s*(USD|THB)?/i) || line.match(/-?\s*(\d+\.\d{3,6})\s*(USD|THB)?/i);
+          if (v) {
+            vatAmt = D(v[1]).abs();
+            vatInThb = String(v[2] || '').toUpperCase() === 'THB';
+          }
+        } else if (/TAF\s*Fee|SEC\s*Fee|ค่าธรรมเนียมการขาย|ค่าธรรมเนียมตลาด/i.test(line)) {
+          const rMatch = line.match(/-?\s*(\d+\.\d{2,6})\s*(USD|THB)?/i);
+          if (rMatch) {
+            regulatoryAmt = regulatoryAmt.plus(D(rMatch[1]).abs());
+            if (String(rMatch[2] || '').toUpperCase() === 'THB') regInThb = true;
+          }
+        }
+      }
+
+      if (commAmt.eq(0) && vatAmt.gt(0)) {
+        commAmt = vatAmt.div(0.07).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+        commInThb = vatInThb;
+      }
+
+      if (!isThaiMarket && detectedFx.gt(0)) {
+        if (commInThb) commAmt = commAmt.div(detectedFx);
+        if (vatInThb) vatAmt = vatAmt.div(detectedFx);
+        if (regInThb) regulatoryAmt = regulatoryAmt.div(detectedFx);
+      }
+
+      const totalFee = commAmt.plus(vatAmt).plus(regulatoryAmt);
+      document.getElementById('chkDimeFreeFee').checked = totalFee.eq(0);
+      document.getElementById('txFee').disabled = totalFee.eq(0);
+      document.getElementById('txFee').value = totalFee.gt(0) ? totalFee.toFixed(4) : '0';
+
+      const parsedIsoDate = parseThaiSlipDate(normalized);
+      if (parsedIsoDate) {
+        document.getElementById('txDate').value = parsedIsoDate;
+      } else {
+        uncertainFields.push('txDate');
+      }
+
+      document.getElementById('txNote').value = `สแกนอัตโนมัติจากสลิป Dime! (${detectedType})`;
+
+      const hashSource = [
+        parsedIsoDate || document.getElementById('txDate').value,
+        detectedType,
+        detectedSymbol || 'UNKNOWN',
+        detectedShares ? detectedShares.toFixed(8) : '0',
+        detectedPrice ? detectedPrice.toFixed(4) : '0'
+      ].join('|');
+      document.getElementById('txHashInput').value = computeSimpleHash(hashSource);
+
+      uncertainFields.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('ocr-warn-input');
+      });
+      document.getElementById('ocrWarningBanner').classList.toggle('hidden', uncertainFields.length === 0);
+
+      onTxSymbolInput();
+      updateLiveTxPreview();
+    }
+
+    function parseThaiSlipDate(text) {
+      const thaiMonths = [
+        { rx: /ม\.?\s*ค\.?|มกราคม|Jan(?:uary)?/i, m: '01' },
+        { rx: /[กภถn]\.?\s*[พw]\.?|กุมภาพันธ์|Feb(?:ruary)?/i, m: '02' },
+        { rx: /มี\.?\s*ค\.?|มีนาคม|Mar(?:ch)?/i, m: '03' },
+        { rx: /เม\.?\s*[ยu]\.?|เมษายน|Apr(?:il)?/i, m: '04' },
+        { rx: /พ\.?\s*ค\.?|พฤษภาคม|May/i, m: '05' },
+        { rx: /มิ\.?\s*[ยu]\.?|มิถุนายน|Jun(?:e)?/i, m: '06' },
+        { rx: /[กภถn]\.?\s*[คศ]\.?|กรกฎาคม|Jul(?:y)?/i, m: '07' },
+        { rx: /ส\.?\s*[คศ]\.?|สิงหาคม|Aug(?:ust)?/i, m: '08' },
+        { rx: /[กภถn]\.?\s*[ยuข]\.?|กันยายน|Sep(?:tember)?/i, m: '09' },
+        { rx: /[ตฅ]\.?\s*[คศ]\.?|ตุลาคม|Oct(?:ober)?/i, m: '10' },
+        { rx: /พ\.?\s*[ยu]\.?|พฤศจิกายน|Nov(?:ember)?/i, m: '11' },
+        { rx: /[ธธีร]\.?\s*[คศ]\.?|ธันวาคม|Dec(?:ember)?/i, m: '12' }
+      ];
+
+      for (const item of thaiMonths) {
+        const match = text.match(new RegExp(`(\\d{1,2})\\s*(?:${item.rx.source})[.\\s]*(\\d{2,4})`, 'i'));
+        if (match) {
+          const day = String(parseInt(match[1], 10)).padStart(2, '0');
+          let yr = parseInt(match[2], 10);
+          if (yr < 100) yr = yr >= 50 ? ((yr + 2500) - 543) : (2000 + yr);
+          else if (yr > 2400) yr = yr - 543;
+          if (parseInt(day, 10) >= 1 && parseInt(day, 10) <= 31 && yr >= 2020 && yr <= 2100) {
+            return `${yr}-${item.m}-${day}`;
+          }
+        }
+      }
+      return null;
+    }
+
+    function computeSimpleHash(str) {
+      let hash = 5381;
+      for (let i = 0; i < str.length; i++) hash = (((hash << 5) + hash) + str.charCodeAt(i)) & 0xffffffff;
+      return 'SLIP-' + Math.abs(hash).toString(16).toUpperCase();
+    }
+
+    function clearOcrWarnings() {
+      ['txType', 'txSymbol', 'txShares', 'txPrice', 'txDate'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('ocr-warn-input');
+      });
+      document.getElementById('ocrWarningBanner').classList.add('hidden');
+    }
+
+    function onTxTypeChange() {
+      const type = document.getElementById('txType').value;
+      const market = document.getElementById('txMarket').value;
+      const isDiv = type === 'DIVIDEND';
+
+      document.getElementById('wrapBuySellExtras').classList.toggle('hidden', isDiv);
+      document.getElementById('wrapDividendTax').classList.toggle('hidden', !isDiv);
+      document.getElementById('wrapUseFcdChk').classList.toggle('hidden', type !== 'BUY' || market !== 'US');
+
+      const curUnit = market === 'TH' ? 'THB' : 'USD';
+      document.getElementById('lblTxPrice').textContent = isDiv
+        ? `ยอดเงินปันผลก่อนหักภาษี (${curUnit})`
+        : `ราคาต่อหุ้นที่ได้จริง (${curUnit})`;
+
+      if (isDiv) {
+        document.getElementById('txDivTaxPct').value = market === 'TH' ? APP_STATE.settings.defaultThTaxRate : APP_STATE.settings.defaultUsTaxRate;
+        recalcDivTaxAmount();
+      }
+      onTxSymbolInput();
+      updateLiveTxPreview();
+    }
+
+    function onTxMarketChange() {
+      if (document.getElementById('txMarket').value === 'TH') {
+        document.getElementById('txPayCurrency').value = 'THB';
+        document.getElementById('txFxRate').value = '1.0000';
+        document.getElementById('chkUseFcdWallet').checked = false;
+      } else {
+        document.getElementById('txFxRate').value = D(APP_STATE.settings.currentFxRate, 34.50).toFixed(4);
+      }
+      onTxTypeChange();
+    }
+
+    function onFreeFeeToggle() {
+      const isFree = document.getElementById('chkDimeFreeFee').checked;
+      const feeInput = document.getElementById('txFee');
+      if (isFree) feeInput.value = '0';
+      feeInput.disabled = isFree;
+      updateLiveTxPreview();
+    }
+
+    function onUseFcdToggle() {
+      if (document.getElementById('chkUseFcdWallet').checked) {
+        const fcdAvg = D(APP_STATE.fcdSummary.avgFxRate, 0);
+        if (fcdAvg.lte(0)) {
+          showToast('ยังไม่มีเงิน USD คงเหลือในถัง FCD Wallet', true);
+          document.getElementById('chkUseFcdWallet').checked = false;
+          return;
+        }
+        document.getElementById('txPayCurrency').value = 'USD';
+        document.getElementById('txFxRate').value = fcdAvg.toFixed(6);
+      }
+      updateLiveTxPreview();
+    }
+
+    function recalcDivTaxAmount() {
+      const gross = D(document.getElementById('txPrice').value, 0);
+      const pct = D(document.getElementById('txDivTaxPct').value, 0);
+      document.getElementById('txTaxWithheld').value = gross.mul(pct).div(100).toFixed(4);
+      updateLiveTxPreview();
+    }
+
+    function updateLiveTxPreview() {
+      const type = document.getElementById('txType').value;
+      const market = document.getElementById('txMarket').value;
+      const shares = D(document.getElementById('txShares').value, 0);
+      const price = D(document.getElementById('txPrice').value, 0);
+      const fee = D(document.getElementById('txFee').value, 0);
+      const fx = market === 'TH' ? new Decimal(1) : D(document.getElementById('txFxRate').value, 34.50);
+      const box = document.getElementById('txLiveSummary');
+      const unit = market === 'TH' ? 'THB' : 'USD';
+
+      if (type === 'DIVIDEND') {
+        const net = Decimal.max(0, price.minus(D(document.getElementById('txTaxWithheld').value, 0)));
+        box.innerHTML = `ปันผลรับสุทธิหลังหักภาษี: <strong class="text-dimeGreen">${fmtNum(net, 4)} ${unit}</strong> (ประมาณ ฿${fmtNum(net.mul(fx), 2)})`;
+        return;
+      }
+      if (shares.lte(0) || price.lte(0)) {
+        box.textContent = 'กรอกจำนวนหุ้นและราคาเพื่อดูยอดสรุปก่อนบันทึก';
+        return;
+      }
+      if (type === 'BUY') {
+        const totalNative = shares.mul(price).plus(fee);
+        box.innerHTML = `ต้นทุนรวมไม้นี้: <strong class="text-dimeGreen">${fmtNum(totalNative, 4)} ${unit}</strong> (คิดเป็นเงินบาท <strong>฿${fmtNum(totalNative.mul(fx), 2)}</strong>)`;
+      } else {
+        const sym = document.getElementById('txSymbol').value.trim().toUpperCase();
+        const found = APP_STATE.holdings.find(h => h.symbol === sym);
+        const netNative = Decimal.max(0, shares.mul(price).minus(fee));
+        const warnHtml = (found && shares.gt(D(found.totalShares)))
+          ? `<div class="text-dimeLoss font-semibold mt-1">⛔ จำนวนขายเกินหุ้นที่มีจริงในพอร์ต (${fmtShares(found.totalShares)} หุ้น)!</div>`
+          : '';
+        box.innerHTML = `เงินรับสุทธิจากการขาย: <strong class="text-white">${fmtNum(netNative, 4)} ${unit}</strong> (฿${fmtNum(netNative.mul(fx), 2)})${warnHtml}`;
+      }
+    }
+
+    function resetTxForm() {
+      document.getElementById('txForm').reset();
+      document.getElementById('txHashInput').value = '';
+      document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('txFxRate').value = D(APP_STATE.settings.currentFxRate, 34.50).toFixed(4);
+      document.getElementById('txFee').disabled = false;
+      clearOcrWarnings();
+      onTxTypeChange();
+    }
+
+    function submitTransactionForm(event) {
+      event.preventDefault();
+      const type = document.getElementById('txType').value;
+      const symbol = document.getElementById('txSymbol').value.trim().toUpperCase();
+      const shares = D(document.getElementById('txShares').value, 0);
+
+      if (type === 'SELL') {
+        const holding = APP_STATE.holdings.find(h => h.symbol === symbol);
+        if (!holding) { showToast(`ไม่พบหุ้น ${symbol} ในพอร์ต จึงไม่สามารถขายได้`, true); return; }
+        if (shares.gt(D(holding.totalShares))) {
+          showToast(`ห้ามขายเกินจำนวนที่มีจริง! คุณมี ${symbol} เพียง ${fmtShares(holding.totalShares)} หุ้น`, true);
+          return;
+        }
+      }
+
+      const payload = {
+        txHash: document.getElementById('txHashInput').value,
+        type: type,
+        market: document.getElementById('txMarket').value,
+        date: document.getElementById('txDate').value,
+        symbol: symbol,
+        shares: Number(shares.toFixed(8)),
+        price: Number(D(document.getElementById('txPrice').value, 0).toFixed(6)),
+        payCurrency: document.getElementById('txPayCurrency').value,
+        fxRate: Number(D(document.getElementById('txFxRate').value, 34.50).toFixed(6)),
+        fee: Number(D(document.getElementById('txFee').value, 0).toFixed(6)),
+        taxWithheld: Number(D(document.getElementById('txTaxWithheld').value, 0).toFixed(6)),
+        useFcdWallet: document.getElementById('chkUseFcdWallet').checked,
+        note: document.getElementById('txNote').value
+      };
+
+      setLoading(true, 'กำลังบันทึกรายการลง Google Sheets...');
+      google.script.run
+        .withSuccessHandler(state => {
+          applyServerState(state);
+          resetTxForm();
+          setLoading(false);
+          showToast(`บันทึกรายการ ${type} หุ้น ${symbol} สำเร็จแล้ว`);
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          showToast(err.message, true);
+        })
+        .saveTransaction(payload);
+    }
+
+    function onFcdActionChange() {
+      const isInterest = document.getElementById('fcdAction').value === 'INTEREST';
+      document.getElementById('wrapFcdFx').classList.toggle('hidden', isInterest);
+      document.getElementById('wrapFcdThb').classList.toggle('hidden', isInterest);
+    }
+
+    function syncFcdCalc(changedField) {
+      if (document.getElementById('fcdAction').value === 'INTEREST') return;
+      const usd = D(document.getElementById('fcdUsdAmount').value, 0);
+      const fx = D(document.getElementById('fcdFxRate').value, 0);
+      const thb = D(document.getElementById('fcdThbCost').value, 0);
+      if ((changedField === 'usd' || changedField === 'fx') && usd.gt(0) && fx.gt(0)) {
+        document.getElementById('fcdThbCost').value = usd.mul(fx).toFixed(2);
+      } else if (changedField === 'thb' && usd.gt(0) && thb.gt(0)) {
+        document.getElementById('fcdFxRate').value = thb.div(usd).toFixed(6);
+      }
+    }
+
+    function submitFcdForm(event) {
+      event.preventDefault();
+      const payload = {
+        action: document.getElementById('fcdAction').value,
+        date: document.getElementById('fcdDate').value,
+        usdAmount: Number(D(document.getElementById('fcdUsdAmount').value, 0).toFixed(6)),
+        fxRate: Number(D(document.getElementById('fcdFxRate').value, 0).toFixed(6)),
+        thbCost: Number(D(document.getElementById('fcdThbCost').value, 0).toFixed(4))
+      };
+      setLoading(true, 'กำลังอัปเดตถังเงิน FCD Wallet...');
+      google.script.run
+        .withSuccessHandler(state => {
+          applyServerState(state);
+          document.getElementById('fcdUsdAmount').value = '';
+          document.getElementById('fcdThbCost').value = '';
+          setLoading(false);
+          showToast('บันทึกรายการถัง FCD สำเร็จแล้ว');
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          showToast(err.message, true);
+        })
+        .saveFcdTransaction(payload);
+    }
+
+    function renderFcdSection() {
+      document.getElementById('fcdCardUsd').textContent = `$${fmtNum(APP_STATE.fcdSummary.usdBalance, 2)}`;
+      document.getElementById('fcdCardThb').textContent = `฿${fmtNum(APP_STATE.fcdSummary.thbCostBalance, 2)}`;
+      document.getElementById('fcdCardAvg').textContent = fmtNum(APP_STATE.fcdSummary.avgFxRate, 4);
+
+      const tbody = document.getElementById('fcdTableBody');
+      tbody.innerHTML = '';
+      const list = APP_STATE.fcdWallet.slice().reverse();
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">ยังไม่มีประวัติถัง FCD</td></tr>`;
+        return;
+      }
+      list.forEach(item => {
+        const isOut = item.action === 'USE_FOR_STOCK';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 text-slate-300">${escapeHtml(item.date)}</td>
+          <td class="py-2 ${isOut ? 'text-dimeLoss' : 'text-dimeProfit'}">${escapeHtml(item.action)}</td>
+          <td class="py-2 text-right font-medium">${isOut ? '-' : '+'}${fmtNum(item.usdAmount, 4)}</td>
+          <td class="py-2 text-right text-slate-300">฿${fmtNum(item.thbCost, 2)}</td>
+          <td class="py-2 text-right text-slate-400">${D(item.fxRate).gt(0) ? fmtNum(item.fxRate, 4) : 'ฟรี (0)'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function populateHoldingSelectors() {
+      const splitSel = document.getElementById('splitSymbol');
+      const simSel = document.getElementById('simQuickSelect');
+      const prevSimVal = simSel.value;
+      splitSel.innerHTML = '';
+      simSel.innerHTML = '<option value="">-- พิมพ์ตัวเลขจำลองเองอิสระ --</option>';
+
+      APP_STATE.holdings.forEach(h => {
+        if (D(h.totalShares).gt(0)) {
+          const opt1 = document.createElement('option');
+          opt1.value = h.symbol;
+          opt1.textContent = `${h.symbol} (${fmtShares(h.totalShares)} หุ้น)`;
+          splitSel.appendChild(opt1);
+
+          const opt2 = document.createElement('option');
+          opt2.value = h.symbol;
+          opt2.textContent = `${h.symbol} (มี ${fmtShares(h.totalShares)} หุ้น | ทุน $${fmtNum(h.avgPriceOriginal, 2)})`;
+          simSel.appendChild(opt2);
+        }
+      });
+      if (prevSimVal && APP_STATE.holdings.some(h => h.symbol === prevSimVal)) {
+        simSel.value = prevSimVal;
+      }
+      previewSplitCalc();
+    }
+
+    function previewSplitCalc() {
+      const sym = document.getElementById('splitSymbol').value;
+      const oldPar = D(document.getElementById('splitOldPar').value, 0);
+      const newPar = D(document.getElementById('splitNewPar').value, 0);
+      const box = document.getElementById('splitPreviewBox');
+      const h = APP_STATE.holdings.find(item => item.symbol === sym);
+      if (!h || oldPar.lte(0) || newPar.lte(0)) {
+        box.textContent = 'เลือกหุ้นในพอร์ตและระบุพาร์เดิม/พาร์ใหม่ให้ถูกต้อง';
+        return;
+      }
+      const ratio = newPar.div(oldPar);
+      const oldShares = D(h.totalShares);
+      const oldAvg = D(h.avgPriceOriginal);
+      const newShares = oldShares.mul(ratio);
+      const newAvg = oldAvg.div(ratio);
+      box.innerHTML = `
+        <div>จำนวนหุ้น: <strong>${fmtShares(oldShares)}</strong> ➡️ <strong class="text-dimeGreen">${fmtShares(newShares)} หุ้น</strong></div>
+        <div class="mt-1">ต้นทุนเฉลี่ย/หุ้น: <strong>${fmtNum(oldAvg, 4)}</strong> ➡️ <strong class="text-dimeGreen">${fmtNum(newAvg, 6)}</strong></div>
+        <div class="mt-1 text-slate-400">ต้นทุนรวมคงเดิมเป๊ะ: ${fmtNum(oldShares.mul(oldAvg), 4)} = ${fmtNum(newShares.mul(newAvg), 4)}</div>
+      `;
+    }
+
+    function submitSplitForm(event) {
+      event.preventDefault();
+      const payload = {
+        symbol: document.getElementById('splitSymbol').value,
+        date: document.getElementById('splitDate').value,
+        oldPar: Number(D(document.getElementById('splitOldPar').value, 1)),
+        newPar: Number(D(document.getElementById('splitNewPar').value, 1))
+      };
+      setLoading(true, 'กำลังปรับพาร์หุ้นและคำนวณต้นทุนเฉลี่ยใหม่...');
+      google.script.run
+        .withSuccessHandler(state => {
+          applyServerState(state);
+          setLoading(false);
+          showToast(`ปรับพาร์หุ้น ${payload.symbol} เรียบร้อยแล้ว`);
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          showToast(err.message, true);
+        })
+        .applyStockSplit(payload);
+    }
+
+    function toggleSimLotCurrency() {
+      SIM_LOT_CURRENCY = SIM_LOT_CURRENCY === 'THB' ? 'USD' : 'THB';
+      document.getElementById('btnSimLotCur').textContent = SIM_LOT_CURRENCY;
+      runAllSimulators();
+    }
+
+    function loadHoldingIntoSimulator() {
+      const sym = document.getElementById('simQuickSelect').value;
+      const badge = document.getElementById('simSelectedHoldingBadge');
+      if (!sym) {
+        document.getElementById('simCurShares').value = '0';
+        document.getElementById('simCurAvg').value = '0';
+        badge.textContent = 'โหมดจำลองไม้ใหม่อิสระ (ไม่มีหุ้นเดิม)';
+        runAllSimulators();
+        return;
+      }
+      const h = APP_STATE.holdings.find(item => item.symbol === sym);
+      if (!h) return;
+      document.getElementById('simEntryPrice').value = D(h.currentPrice).toFixed(2);
+      document.getElementById('simCurShares').value = fmtShares(h.totalShares);
+      document.getElementById('simCurAvg').value = D(h.avgPriceOriginal).toFixed(4);
+      document.getElementById('simBasePrice').value = D(h.currentPrice).toFixed(2);
+      badge.innerHTML = `กำลังจำลองซื้อเพิ่มใน <strong class="text-dimeGreen">${escapeHtml(h.symbol)}</strong> (เดิมมี ${fmtShares(h.totalShares)} หุ้น @ ทุน $${fmtNum(h.avgPriceOriginal, 4)})`;
+      runAllSimulators();
+    }
+
+    function runAllSimulators() {
+      const fx = D(APP_STATE.settings.currentFxRate, 34.50);
+      const rawBudget = D(document.getElementById('simLotBudget').value, 0);
+      const entryPrice = D(document.getElementById('simEntryPrice').value, 0);
+      const tpPct = D(document.getElementById('simTpPct').value, 0);
+      const slPct = D(document.getElementById('simSlPct').value, 0);
+      const curShares = D(document.getElementById('simCurShares').value, 0);
+      const curAvg = D(document.getElementById('simCurAvg').value, 0);
+      const lotBox = document.getElementById('simLotResult');
+
+      if (rawBudget.gt(0) && entryPrice.gt(0) && fx.gt(0)) {
+        const investUsd = SIM_LOT_CURRENCY === 'THB' ? rawBudget.div(fx) : rawBudget;
+        const investThb = investUsd.mul(fx);
+        const estShares = investUsd.div(entryPrice);
+
+        const combinedShares = curShares.plus(estShares);
+        const oldCostUsd = curShares.mul(curAvg);
+        const newAvgCostUsd = combinedShares.gt(0)
+          ? oldCostUsd.plus(investUsd).div(combinedShares)
+          : entryPrice;
+        const newAvgCostThb = newAvgCostUsd.mul(fx);
+        const avgDiffUsd = newAvgCostUsd.minus(curAvg);
+
+        const tpPrice = entryPrice.mul(new Decimal(1).plus(tpPct.div(100)));
+        const slPrice = Decimal.max(0, entryPrice.mul(new Decimal(1).minus(slPct.div(100))));
+        const profitUsd = tpPrice.minus(entryPrice).mul(estShares);
+        const lossUsd = entryPrice.minus(slPrice).mul(estShares);
+
+        const avgChangeHint = curShares.gt(0)
+          ? `จากเดิม $${fmtNum(curAvg, 2)} (${avgDiffUsd.lte(0) ? '' : '+'}${fmtNum(avgDiffUsd, 2)})`
+          : `ไม้แรก (ยังไม่ได้เลือกหุ้นเดิม)`;
+
+        lotBox.innerHTML = `
+          <div class="bg-dimeBg border border-dimeBorder rounded-xl p-3">
+            <p class="text-slate-400">ได้หุ้นไม้นี้เพิ่ม</p>
+            <p class="text-sm font-bold text-dimeGreen mt-0.5">+${fmtShares(estShares)} หุ้น</p>
+            <p class="text-[11px] text-slate-400">เงินลงทุน: $${fmtNum(investUsd, 2)} (฿${fmtNum(investThb, 2)})</p>
+          </div>
+          <div class="bg-dimeBg border border-dimeGreen/50 rounded-xl p-3">
+            <p class="text-sky-400 font-medium">ต้นทุนเฉลี่ยใหม่ &amp; หุ้นรวม</p>
+            <p class="text-sm font-bold text-white mt-0.5">$${fmtNum(newAvgCostUsd, 4)} <span class="text-[11px] font-normal text-slate-300">(฿${fmtNum(newAvgCostThb, 2)})</span></p>
+            <p class="text-[11px] text-dimeGreen">รวมมี: ${fmtShares(combinedShares)} หุ้น</p>
+            <p class="text-[10px] text-slate-400">${avgChangeHint}</p>
+          </div>
+          <div class="bg-dimeBg border border-dimeBorder rounded-xl p-3">
+            <p class="text-dimeProfit">เป้าขายทำกำไร (+${fmtNum(tpPct, 1)}%)</p>
+            <p class="text-sm font-bold text-dimeProfit mt-0.5">ราคา $${fmtNum(tpPrice, 2)}</p>
+            <p class="text-[11px] text-dimeProfit">กำไรไม้นี้ +$${fmtNum(profitUsd, 2)} (+฿${fmtNum(profitUsd.mul(fx), 2)})</p>
+          </div>
+          <div class="bg-dimeBg border border-dimeBorder rounded-xl p-3">
+            <p class="text-dimeLoss">จุดตัดขาดทุน (-${fmtNum(slPct, 1)}%)</p>
+            <p class="text-sm font-bold text-dimeLoss mt-0.5">ราคา $${fmtNum(slPrice, 2)}</p>
+            <p class="text-[11px] text-dimeLoss">ขาดทุนไม้นี้ -$${fmtNum(lossUsd, 2)} (-฿${fmtNum(lossUsd.mul(fx), 2)})</p>
+          </div>
+        `;
+      } else {
+        lotBox.innerHTML = `<div class="col-span-4 text-slate-500">กรอกเงินลงทุนและราคาเข้าซื้อให้มากกว่า 0</div>`;
+      }
+
+      const basePrice = D(document.getElementById('simBasePrice').value, 0);
+      const addUsd = D(document.getElementById('simAddUsd').value, 0);
+      const ladderBody = document.getElementById('simLadderBody');
+      ladderBody.innerHTML = '';
+
+      if (basePrice.gt(0)) {
+        [15, 10, 5, -5, -10, -15, -20].forEach(pct => {
+          const stepPrice = basePrice.mul(new Decimal(1).plus(new Decimal(pct).div(100)));
+          const addedShares = stepPrice.gt(0) ? addUsd.div(stepPrice) : new Decimal(0);
+          const totalSh = curShares.plus(addedShares);
+          const newAvg = totalSh.gt(0) ? curShares.mul(curAvg).plus(addUsd).div(totalSh) : new Decimal(0);
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="py-2 font-semibold ${pct > 0 ? 'text-dimeProfit' : 'text-dimeLoss'}">${pct > 0 ? '+' + pct : pct}%</td>
+            <td class="py-2 text-right text-slate-200">$${fmtNum(stepPrice, 2)}</td>
+            <td class="py-2 text-right text-slate-300">+${fmtShares(addedShares)}</td>
+            <td class="py-2 text-right font-bold text-white">$${fmtNum(newAvg, 4)}</td>
+          `;
+          ladderBody.appendChild(tr);
+        });
+      }
+
+      const targetLossAbs = D(document.getElementById('simTargetLossPct').value, 3).abs();
+      const recBox = document.getElementById('simRecoveryBox');
+      if (curShares.lte(0) || curAvg.lte(0) || basePrice.lte(0)) {
+        recBox.innerHTML = `<span class="text-slate-400">กรุณาเลือกหุ้นจากพอร์ตด้านบน หรือกรอกจำนวนหุ้นเดิม ทุนเฉลี่ยเดิม และราคาตลาดอ้างอิงในข้อ 2</span>`;
+        return;
+      }
+      if (basePrice.gte(curAvg)) {
+        recBox.innerHTML = `<span class="text-dimeProfit font-semibold">🎉 ขณะนี้ราคาตลาด ($${fmtNum(basePrice, 2)}) ไม่ได้ติดดอยครับ!</span>`;
+        return;
+      }
+      if (targetLossAbs.lte(0) || targetLossAbs.gte(100)) {
+        recBox.innerHTML = `<span class="text-dimeWarn">กรุณาระบุ % ติดลบเป้าหมายระหว่าง 0.1% ถึง 99%</span>`;
+        return;
+      }
+      const targetAvgPrice = basePrice.div(new Decimal(1).minus(targetLossAbs.div(100)));
+      const currentLossPct = basePrice.minus(curAvg).div(curAvg).mul(100);
+      if (curAvg.lte(targetAvgPrice)) {
+        recBox.innerHTML = `<span class="text-dimeProfit">ปัจจุบันพอร์ตติดลบอยู่เพียง ${fmtNum(currentLossPct, 2)}% ซึ่งดีกว่าเป้าหมาย -${fmtNum(targetLossAbs, 2)}% อยู่แล้วครับ</span>`;
+      } else {
+        const neededShares = curShares.mul(curAvg.minus(targetAvgPrice)).div(targetAvgPrice.minus(basePrice));
+        const neededUsd = neededShares.mul(basePrice);
+        recBox.innerHTML = `
+          <div>สถานะปัจจุบัน: ติดลบ <strong class="text-dimeLoss">${fmtNum(currentLossPct, 2)}%</strong> (ดึงทุนเฉลี่ยลงมาที่ <strong>$${fmtNum(targetAvgPrice, 4)}</strong> เพื่อเหลือ <strong>-${fmtNum(targetLossAbs, 2)}%</strong>)</div>
+          <div class="text-sm font-bold text-dimeGreen pt-1">ต้องเติมเงินซื้อเพิ่ม: $${fmtNum(neededUsd, 2)} (ประมาณ ฿${fmtNum(neededUsd.mul(fx), 2)})</div>
+          <div class="text-slate-300">จะได้หุ้นเพิ่มประมาณ: <strong>+${fmtShares(neededShares)} หุ้น</strong> ที่ราคา $${fmtNum(basePrice, 2)}</div>
+        `;
+      }
+    }
+
+    function buildDcaTableRowsAndCalculate() {
+      const dcaBody = document.getElementById('dcaTableBody');
+      dcaBody.innerHTML = '';
+      if (!APP_STATE.holdings.length) {
+        dcaBody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-500">ยังไม่มีหุ้นในพอร์ตสำหรับจัดสัดส่วน DCA</td></tr>`;
+        document.getElementById('divGoalBreakdownBody').innerHTML =
+          `<tr><td colspan="4" class="py-4 text-center text-slate-500">ยังไม่มีหุ้นปันผลในพอร์ต</td></tr>`;
+        return;
+      }
+
+      APP_STATE.holdings.forEach(h => {
+        const symSafe = escapeHtml(h.symbol);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2.5 font-bold text-white">${symSafe}</td>
+          <td id="dcaCurWeight-${symSafe}" class="py-2.5 text-right text-slate-300">0.0%</td>
+          <td class="py-2.5">
+            <div class="flex items-center justify-center gap-1">
+              <button type="button" onclick="adjustDcaTargetStep('${symSafe}', -1)"
+                class="w-7 h-7 rounded-lg bg-dimeBg border border-dimeBorder hover:border-dimeGreen text-slate-200 font-bold text-sm flex items-center justify-center select-none active:scale-95">−</button>
+              <input type="number" id="dcaInput-${symSafe}" step="0.5" min="0" max="100"
+                value="${D(h.targetDcaPercent, 0).toFixed(1)}"
+                oninput="onDcaTargetTyped('${symSafe}', this.value)"
+                class="w-16 text-center bg-dimeBg border border-dimeBorder rounded-lg px-1.5 py-1 text-xs font-semibold text-white focus:border-dimeGreen outline-none" />
+              <button type="button" onclick="adjustDcaTargetStep('${symSafe}', 1)"
+                class="w-7 h-7 rounded-lg bg-dimeBg border border-dimeBorder hover:border-dimeGreen text-dimeGreen font-bold text-sm flex items-center justify-center select-none active:scale-95">+</button>
+            </div>
+          </td>
+          <td id="dcaBuyThb-${symSafe}" class="py-2.5 text-right font-bold text-slate-500">฿0.00</td>
+          <td id="dcaBuyUsd-${symSafe}" class="py-2.5 text-right text-slate-300">$0.00</td>
+        `;
+        dcaBody.appendChild(tr);
+      });
+      recalculateDcaAllocationsInPlace();
+    }
+
+    function adjustDcaTargetStep(symbol, delta) {
+      const found = APP_STATE.holdings.find(h => h.symbol === symbol);
+      if (!found) return;
+      const nextVal = Decimal.max(0, Decimal.min(100, D(found.targetDcaPercent, 0).plus(delta)));
+      found.targetDcaPercent = Number(nextVal.toFixed(2));
+      const inputEl = document.getElementById(`dcaInput-${symbol}`);
+      if (inputEl) inputEl.value = nextVal.toFixed(1);
+      recalculateDcaAllocationsInPlace();
+    }
+
+    function onDcaTargetTyped(symbol, rawValue) {
+      const found = APP_STATE.holdings.find(h => h.symbol === symbol);
+      if (!found) return;
+      found.targetDcaPercent = Math.max(0, Math.min(100, Number(rawValue) || 0));
+      recalculateDcaAllocationsInPlace();
+    }
+
+    function recalculateDcaAllocationsInPlace() {
+      const fx = D(APP_STATE.settings.currentFxRate, 34.50);
+      const budgetThb = Decimal.max(0, D(document.getElementById('dcaBudgetThb').value, 0));
+      if (!APP_STATE.holdings.length) return;
+
+      let totalCurrentPortfolioThb = new Decimal(0);
+      let sumTargetPct = new Decimal(0);
+
+      const items = APP_STATE.holdings.map(h => {
+        const mktFx = h.market === 'TH' ? new Decimal(1) : fx;
+        const valThb = D(h.totalShares).mul(D(h.currentPrice)).mul(mktFx);
+        const targetPct = D(h.targetDcaPercent, 0);
+        totalCurrentPortfolioThb = totalCurrentPortfolioThb.plus(valThb);
+        sumTargetPct = sumTargetPct.plus(targetPct);
+        return { ...h, valThb, targetPct, mktFx };
+      });
+
+      const diffFrom100 = new Decimal(100).minus(sumTargetPct);
+      const diffHint = sumTargetPct.eq(100)
+        ? '✅ ครบ 100% พอดี'
+        : sumTargetPct.lt(100) ? `(ยังว่างอีก ${fmtNum(diffFrom100, 1)}%)` : `(เกิน 100% อยู่ ${fmtNum(diffFrom100.abs(), 1)}%)`;
+      document.getElementById('dcaWeightStatus').innerHTML =
+        `ผลรวมสัดส่วนเป้าหมาย: <strong class="${sumTargetPct.eq(100) ? 'text-dimeGreen' : 'text-dimeWarn'}">${fmtNum(sumTargetPct, 1)}%</strong> <span class="text-[11px]">${diffHint}</span>`;
+
+      const totalPostThb = totalCurrentPortfolioThb.plus(budgetThb);
+      const baseDivisor = sumTargetPct.gt(100) ? sumTargetPct : new Decimal(100);
+      const deficits = items.map(it => it.targetPct.lte(0) ? new Decimal(0) : Decimal.max(0, totalPostThb.mul(it.targetPct.div(baseDivisor)).minus(it.valThb)));
+      const sumDeficits = deficits.reduce((acc, v) => acc.plus(v), new Decimal(0));
+
+      items.forEach((it, idx) => {
+        const curWeight = totalCurrentPortfolioThb.gt(0) ? it.valThb.div(totalCurrentPortfolioThb).mul(100) : new Decimal(0);
+        const buyThb = (budgetThb.gt(0) && sumDeficits.gt(0) && deficits[idx].gt(0)) ? budgetThb.mul(deficits[idx].div(sumDeficits)) : new Decimal(0);
+        const buyUsd = fx.gt(0) ? buyThb.div(fx) : new Decimal(0);
+
+        const wEl = document.getElementById(`dcaCurWeight-${it.symbol}`);
+        const thbEl = document.getElementById(`dcaBuyThb-${it.symbol}`);
+        const usdEl = document.getElementById(`dcaBuyUsd-${it.symbol}`);
+        if (wEl) wEl.textContent = `${fmtNum(curWeight, 1)}%`;
+        if (thbEl) {
+          thbEl.textContent = `฿${fmtNum(buyThb, 2)}`;
+          thbEl.className = `py-2.5 text-right font-bold ${buyThb.gt(0) ? 'text-dimeGreen' : 'text-slate-500'}`;
+        }
+        if (usdEl) usdEl.textContent = `$${fmtNum(buyUsd, 2)}`;
+      });
+
+      renderPortfolioWideDividendGoal(items, fx);
+    }
+
+    function saveDcaTargetsToSheet() {
+      const list = APP_STATE.holdings.map(h => ({ symbol: h.symbol, targetDcaPercent: Number(D(h.targetDcaPercent, 0).toFixed(4)) }));
+      setLoading(true, 'กำลังบันทึกสัดส่วนเป้าหมาย DCA ลงชีต Holdings...');
+      google.script.run
+        .withSuccessHandler(state => {
+          applyServerState(state);
+          setLoading(false);
+          showToast('บันทึก % เป้าหมาย DCA เรียบร้อยแล้ว');
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          showToast(err.message, true);
+        })
+        .saveDcaTargetsBatch(list);
+    }
+
+    function renderPortfolioWideDividendGoal(items, fx) {
+      const usTaxRate = D(APP_STATE.settings.defaultUsTaxRate, 15).div(100);
+      const thTaxRate = D(APP_STATE.settings.defaultThTaxRate, 10).div(100);
+      const goalAmt = Decimal.max(0, D(document.getElementById('divGoalAmount').value, 5));
+      const annualInSelected = document.getElementById('divGoalFreq').value === 'MONTHLY' ? goalAmt.mul(12) : goalAmt;
+      const targetAnnualUsd = document.getElementById('divGoalUnit').value === 'THB'
+        ? (fx.gt(0) ? annualInSelected.div(fx) : new Decimal(0))
+        : annualInSelected;
+
+      let currentAnnualNetUsd = new Decimal(0);
+      const divStocks = [];
+
+      items.forEach(h => {
+        const annDivGross = D(h.annualDivPerShare, 0);
+        const curPrice = D(h.currentPrice, 0);
+        if (annDivGross.lte(0)) return;
+        const taxFactor = new Decimal(1).minus(h.market === 'TH' ? thTaxRate : usTaxRate);
+        const netDivPerShareNative = annDivGross.mul(taxFactor);
+        const netDivPerShareUsd = h.market === 'TH' ? (fx.gt(0) ? netDivPerShareNative.div(fx) : new Decimal(0)) : netDivPerShareNative;
+        currentAnnualNetUsd = currentAnnualNetUsd.plus(D(h.totalShares, 0).mul(netDivPerShareUsd));
+        if (curPrice.gt(0)) divStocks.push({ ...h, netDivPerShareNative, netDivPerShareUsd, netYieldDecimal: netDivPerShareNative.div(curPrice) });
+      });
+
+      const currentMonthlyUsd = currentAnnualNetUsd.div(12);
+      const targetMonthlyUsd = targetAnnualUsd.div(12);
+      const shortfallAnnualUsd = Decimal.max(0, targetAnnualUsd.minus(currentAnnualNetUsd));
+      const shortfallMonthlyUsd = shortfallAnnualUsd.div(12);
+      const progressPct = targetAnnualUsd.gt(0) ? Decimal.min(100, currentAnnualNetUsd.div(targetAnnualUsd).mul(100)) : new Decimal(0);
+
+      document.getElementById('divGoalProgressText').textContent = `${fmtNum(progressPct, 2)}%`;
+      document.getElementById('divGoalProgressBar').style.width = `${progressPct.toFixed(2)}%`;
+
+      const sumDcaWeightOnDivStocks = divStocks.reduce((acc, s) => acc.plus(D(s.targetDcaPercent, 0)), new Decimal(0));
+      let weightedYield = new Decimal(0);
+      const weightedStocks = divStocks.map(s => {
+        const w = sumDcaWeightOnDivStocks.gt(0) ? D(s.targetDcaPercent, 0).div(sumDcaWeightOnDivStocks) : new Decimal(1).div(divStocks.length || 1);
+        weightedYield = weightedYield.plus(w.mul(s.netYieldDecimal));
+        return { ...s, weight: w };
+      });
+
+      const totalExtraCapitalUsd = (shortfallAnnualUsd.gt(0) && weightedYield.gt(0)) ? shortfallAnnualUsd.div(weightedYield) : new Decimal(0);
+
+      document.getElementById('divGoalSummaryCards').innerHTML = `
+        <div class="p-2.5 rounded-lg bg-dimeCard border border-dimeBorder">
+          <p class="text-[11px] text-slate-400">ปันผลสุทธิที่พอร์ตผลิตได้ตอนนี้</p>
+          <p class="font-bold text-dimeGreen mt-0.5">$${fmtNum(currentMonthlyUsd, 2)} / เดือน (฿${fmtNum(currentMonthlyUsd.mul(fx), 2)})</p>
+          <p class="text-[10px] text-slate-400">รวมปีละ $${fmtNum(currentAnnualNetUsd, 2)} (฿${fmtNum(currentAnnualNetUsd.mul(fx), 2)})</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-dimeCard border border-dimeBorder">
+          <p class="text-[11px] text-slate-400">ยังขาดอีกเดือนละ (จากเป้า $${fmtNum(targetMonthlyUsd, 2)}/ด.)</p>
+          <p class="font-bold ${shortfallMonthlyUsd.eq(0) ? 'text-dimeProfit' : 'text-dimeWarn'} mt-0.5">$${fmtNum(shortfallMonthlyUsd, 2)} / เดือน (฿${fmtNum(shortfallMonthlyUsd.mul(fx), 2)})</p>
+          <p class="text-[10px] text-slate-400">${shortfallMonthlyUsd.eq(0) ? '🎉 ทะลุเป้าหมายแล้ว!' : 'คำนวณหลังหักภาษี ณ ที่จ่ายแล้ว'}</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-dimeCard border border-dimeBorder">
+          <p class="text-[11px] text-slate-400">เงินทุนสะสมเพิ่มรวมประมาณ</p>
+          <p class="font-bold text-white mt-0.5">$${fmtNum(totalExtraCapitalUsd, 2)}</p>
+          <p class="text-[10px] text-dimeGreen">คิดเป็นเงินบาท ≈ ฿${fmtNum(totalExtraCapitalUsd.mul(fx), 2)}</p>
+        </div>
+      `;
+
+      const breakdownBody = document.getElementById('divGoalBreakdownBody');
+      breakdownBody.innerHTML = '';
+      if (!weightedStocks.length) {
+        breakdownBody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-slate-500">ยังไม่มีหุ้นในพอร์ตที่จ่ายเงินปันผล</td></tr>`;
+        return;
+      }
+      weightedStocks.forEach(s => {
+        const allocUsd = totalExtraCapitalUsd.mul(s.weight);
+        const priceInUsd = s.market === 'TH' ? D(s.currentPrice).div(fx) : D(s.currentPrice);
+        const extraShares = priceInUsd.gt(0) ? allocUsd.div(priceInUsd) : new Decimal(0);
+        const unitSym = s.market === 'TH' ? '฿' : '$';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2.5 font-bold text-white">${escapeHtml(s.symbol)} <span class="text-[10px] text-slate-400 font-normal">(${fmtNum(s.weight.mul(100), 1)}%)</span></td>
+          <td class="py-2.5 text-right text-slate-300">${unitSym}${fmtNum(s.netDivPerShareNative, 4)}</td>
+          <td class="py-2.5 text-right font-bold text-dimeGreen">+${fmtShares(extraShares)} หุ้น</td>
+          <td class="py-2.5 text-right text-slate-200">$${fmtNum(allocUsd, 2)} <span class="text-slate-400">(฿${fmtNum(allocUsd.mul(fx), 0)})</span></td>
+        `;
+        breakdownBody.appendChild(tr);
+      });
+    }
+
+    function submitSettingsForm(event) {
+      event.preventDefault();
+      const payload = {
+        currentFxRate: Number(document.getElementById('setFxRate').value),
+        defaultUsTaxRate: Number(document.getElementById('setUsTax').value),
+        defaultThTaxRate: Number(document.getElementById('setThTax').value)
+      };
+      setLoading(true, 'กำลังบันทึกการตั้งค่าระบบ...');
+      google.script.run
+        .withSuccessHandler(state => {
+          applyServerState(state);
+          setLoading(false);
+          showToast('บันทึกการตั้งค่าระบบสำเร็จแล้ว');
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          showToast(err.message, true);
+        })
+        .updateSystemSettings(payload);
+    }
+
+    function renderTransactionsHistory() {
+      const tbody = document.getElementById('txHistoryBody');
+      const summaryBar = document.getElementById('txFilterSummaryBar');
+      const searchQ = (document.getElementById('txSearchInput').value || '').trim().toUpperCase();
+      const filterType = document.getElementById('txFilterType').value || 'ALL';
+      const curFx = D(APP_STATE.settings.currentFxRate, 34.50);
+
+      tbody.innerHTML = '';
+      const allTx = APP_STATE.transactions || [];
+      const filtered = allTx.filter(tx => {
+        const matchType = filterType === 'ALL' || tx.type === filterType;
+        const matchText = !searchQ ||
+          String(tx.symbol || '').toUpperCase().includes(searchQ) ||
+          String(tx.note || '').toUpperCase().includes(searchQ) ||
+          String(tx.date || '').includes(searchQ);
+        return matchType && matchText;
+      });
+
+      document.getElementById('txCountBadge').textContent = `แสดง ${filtered.length} จาก ${allTx.length} รายการ`;
+
+      let sumRealizedThb = new Decimal(0);
+      let sumDivNetThb = new Decimal(0);
+      filtered.forEach(tx => {
+        if (tx.type === 'SELL') sumRealizedThb = sumRealizedThb.plus(D(tx.realizedPL, 0));
+        else if (tx.type === 'DIVIDEND') {
+          const net = Decimal.max(0, D(tx.price, 0).minus(D(tx.taxWithheld, 0)));
+          const fx = tx.payCurrency === 'THB' ? new Decimal(1) : D(tx.fxRate, curFx);
+          sumDivNetThb = sumDivNetThb.plus(net.mul(fx));
+        }
+      });
+
+      summaryBar.innerHTML = `สรุปรายการที่แสดงอยู่: กำไรขายจริงรวม <strong class="${sumRealizedThb.gte(0) ? 'text-dimeProfit' : 'text-dimeLoss'}">${sumRealizedThb.gte(0) ? '+' : ''}฿${fmtNum(sumRealizedThb, 2)}</strong> | ปันผลสุทธิรวม <strong class="text-dimeGreen">฿${fmtNum(sumDivNetThb, 2)}</strong>`;
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-5 text-center text-slate-500">ไม่พบรายการธุรกรรมตามเงื่อนไขที่ค้นหา</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(tx => {
+        const badgeColor = tx.type === 'BUY' ? 'text-dimeGreen' : tx.type === 'SELL' ? 'text-dimeLoss' : 'text-dimeWarn';
+        const rpl = D(tx.realizedPL, 0);
+        const rplHtml = tx.type === 'SELL' ? `<span class="${rpl.gte(0) ? 'text-dimeProfit' : 'text-dimeLoss'}">${rpl.gte(0) ? '+' : ''}฿${fmtNum(rpl, 2)}</span>` : '-';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 text-slate-300">${escapeHtml(tx.date)}</td>
+          <td class="py-2 font-semibold ${badgeColor}">${escapeHtml(tx.type)}</td>
+          <td class="py-2 font-bold text-white" title="${escapeHtml(tx.note || '')}">${escapeHtml(tx.symbol)}</td>
+          <td class="py-2 text-right text-slate-200">${fmtShares(tx.shares)}</td>
+          <td class="py-2 text-right text-slate-300">${fmtNum(tx.price, 2)}</td>
+          <td class="py-2 text-right">${rplHtml}</td>
+          <td class="py-2 pl-2 text-center">
+            <button type="button" onclick="confirmDeleteTransaction('${escapeHtml(tx.id)}', '${escapeHtml(tx.type)}', '${escapeHtml(tx.symbol)}')"
+              title="ลบรายการที่คีย์ผิดและคำนวณพอร์ตใหม่อัตโนมัติ"
+              class="p-1 rounded bg-dimeBg border border-dimeBorder text-slate-400 hover:text-dimeLoss hover:border-dimeLoss transition">🗑️</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function confirmDeleteTransaction(txId, txType, txSymbol) {
+      if (!confirm(`ยืนยันลบรายการ "${txType} ${txSymbol}" (รหัส ${txId}) หรือไม่?\nระบบจะคำนวณจำนวนหุ้นและต้นทุนเฉลี่ยของ ${txSymbol} ใหม่จากประวัติที่เหลือให้อัตโนมัติครับ`)) return;
+      setLoading(true, `กำลังลบรายการ ${txId} และคำนวณพอร์ตใหม่...`);
+      google.script.run
+        .withSuccessHandler(state => {
+          applyServerState(state);
+          setLoading(false);
+          showToast(`ลบรายการ ${txType} ${txSymbol} และอัปเดตพอร์ตเรียบร้อยแล้ว`);
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          showToast(err.message, true);
+        })
+        .deleteTransactionById(txId);
+    }
+
+    function downloadCsv(sheetKey) {
+      setLoading(true, `กำลังสร้างไฟล์ ${sheetKey}.csv ...`);
+      google.script.run
+        .withSuccessHandler(csvContent => {
+          setLoading(false);
+          if (!csvContent) { showToast('ไม่มีข้อมูลสำหรับส่งออก', true); return; }
+          triggerFileDownload('\uFEFF' + csvContent, `Dime_${sheetKey}_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8;');
+          showToast(`ดาวน์โหลดไฟล์ ${sheetKey}.csv เรียบร้อยแล้ว`);
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          showToast(err.message, true);
+        })
+        .exportSheetToCsv(sheetKey);
+    }
+
+    function handleImportCsvFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const targetSheet = document.getElementById('csvImportTarget').value;
+      const reader = new FileReader();
+      reader.onload = e => {
+        setLoading(true, `กำลังนำเข้าไฟล์ CSV สู่ตาราง ${targetSheet}...`);
+        google.script.run
+          .withSuccessHandler(state => {
+            applyServerState(state);
+            event.target.value = '';
+            setLoading(false);
+            showToast(`นำเข้าข้อมูล CSV สู่ตาราง ${targetSheet} เรียบร้อยแล้ว`);
+          })
+          .withFailureHandler(err => {
+            event.target.value = '';
+            setLoading(false);
+            showToast(err.message, true);
+          })
+          .importCsvToSheet({ targetSheet, csvText: e.target.result });
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function downloadFullBackupJson() {
+      const backupObj = {
+        appName: 'Dime! Portfolio Buddy',
+        exportedAt: new Date().toISOString(),
+        holdings: APP_STATE.holdings,
+        transactions: APP_STATE.transactions,
+        fcdWallet: APP_STATE.fcdWallet,
+        settings: APP_STATE.settings
+      };
+      triggerFileDownload(JSON.stringify(backupObj, null, 2), `Dime_Portfolio_Backup_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+      showToast('ดาวน์โหลดไฟล์สำรองพอร์ต .JSON เรียบร้อยแล้ว');
+    }
+
+    function handleRestoreJsonFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!confirm('คำเตือน: การกู้คืนไฟล์ .JSON จะเขียนทับข้อมูลพอร์ตปัจจุบันทั้งหมด คุณยืนยันที่จะดำเนินการต่อหรือไม่?')) {
+        event.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = e => {
+        setLoading(true, 'กำลังกู้คืนพอร์ตทั้งหมดจากไฟล์ .JSON...');
+        google.script.run
+          .withSuccessHandler(state => {
+            applyServerState(state);
+            event.target.value = '';
+            setLoading(false);
+            showToast('กู้คืนข้อมูลพอร์ตจากไฟล์ .JSON สำเร็จสมบูรณ์!');
+          })
+          .withFailureHandler(err => {
+            event.target.value = '';
+            setLoading(false);
+            showToast('กู้คืนไม่สำเร็จ: ' + err.message, true);
+          })
+          .restoreFullPortfolioJson(e.target.result);
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function triggerFileDownload(content, fileName, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
